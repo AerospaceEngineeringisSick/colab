@@ -174,6 +174,22 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
   font-weight:800;font-size:15px;color:#eaf2ff;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:0;transition:opacity .4s}
 #hint .key{display:inline-block;background:rgba(13,18,38,.85);border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:0 3px}
 
+/* ---------- the mind ---------- */
+#mindBtn{pointer-events:auto;width:44px;height:44px;border-radius:14px;font-size:20px;padding:0}
+#mindBtn.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,201,92,.35),0 0 22px rgba(255,180,60,.6)}
+#mindLine{position:absolute;top:calc(var(--sat) + 128px);left:50%;transform:translateX(-50%);width:max-content;max-width:88vw;text-align:center;
+  background:rgba(10,14,30,.72);border-radius:16px;padding:9px 16px;opacity:0;transition:opacity .25s;pointer-events:none}
+#mindLine b{display:block;font-size:17px;line-height:1.3;font-weight:800;color:#fff}
+#mindLine i{display:block;font-style:normal;font-size:12px;margin-top:2px;color:#b9c6ea;font-variant-numeric:tabular-nums}
+#watchBtn{margin:0 auto 14px;border-radius:99px;font-size:14px;padding:10px 22px}
+#playBtn{margin-bottom:10px}
+#wayOut{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(10,14,30,.55);border:1px solid var(--line);text-align:left}
+#wayTxt,#readTxt{font-size:13.5px;line-height:1.45;color:#d5def7}
+#wayTxt b{color:var(--gold)}
+#readTxt{margin-top:9px;color:var(--dim)}
+#readTxt:empty{display:none}
+#wayBtn{width:100%;margin-top:10px;padding:10px;font-size:14px}
+
 @media (min-width:760px){ /* desktop niceties */
   #panelWrap{align-items:center}
   #panel{border-radius:26px;border-bottom:1px solid var(--line);height:min(84vh,660px)}
@@ -187,10 +203,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
     <header>
       <div class="stat"><small>DISTANCE</small><span id="hudDist">0m</span></div>
       <div class="stat"><small>COINS</small><span id="hudCoins" style="color:var(--gold)">0</span></div>
-      <button id="pauseBtn" class="btn ghost">❚❚</button>
+      <button id="mindBtn" class="btn ghost" aria-label="Let the mind drive">🧠</button>
+      <button id="pauseBtn" class="btn ghost" aria-label="Pause">❚❚</button>
     </header>
     <div id="powRow"></div>
     <div id="comboTag"></div>
+    <div id="mindLine" aria-live="polite"></div>
     <div id="hint"></div>
   </div>
 
@@ -206,6 +224,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
       <button class="btn ghost arrow" id="wNext">›</button>
     </div>
     <button id="playBtn" class="btn primary">▶ &nbsp;RUN</button>
+    <button id="watchBtn" class="btn ghost">🧠 Let me drive</button>
     <nav>
       <button class="btn ghost" data-panel="shop"><em>⬆️</em>Upgrades<span class="badge hidden" id="shopBadge"></span></button>
       <button class="btn ghost" data-panel="skins"><em>🔮</em>Relics<span class="badge hidden" id="skinBadge"></span></button>
@@ -236,6 +255,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
       <div class="bar"><i id="overXpBar"></i></div>
     </div>
     <div id="lvlUpFlash">⬆ LEVEL UP!</div>
+    <div id="wayOut" class="hidden">
+      <p id="wayTxt"></p>
+      <button class="btn" id="wayBtn">🧠 Show me</button>
+      <p id="readTxt"></p>
+    </div>
     <div class="btnCol">
       <button class="btn primary hidden" id="reviveBtn"></button>
       <button class="btn primary" id="againBtn">▶ Run Again</button>
@@ -319,7 +343,7 @@ function tiled(key, rx, ry) {
 const LANE_X = [-2.3, 0, 2.3];
 const TRACK_W = 8.2;          // visible track width
 const SPAWN_Z = -150;         // where things appear
-const KILL_Z = 14;            // where things are recycled
+const KILL_Z = 64;            // where things are recycled (well behind the camera, so crashes can be rewound)
 const PLAYER_Z = 0;
 const BALL_R = 0.55;
 
@@ -663,7 +687,7 @@ const UI = (() => {
     const best = SAVE.best[w.id] || 0;
     card.querySelector('.wmeta').textContent = w.desc + (best ? ` · best ${fmtM(best)}` : '');
     card.querySelector('.lock').textContent = locked ? `🔒 Unlocks at level ${w.unlockLevel}` : '';
-    $('playBtn').disabled = locked;
+    $('playBtn').disabled = $('watchBtn').disabled = locked;
     $('wPrev').style.visibility = worldIdx > 0 ? 'visible' : 'hidden';
     $('wNext').style.visibility = worldIdx < WORLDS.length - 1 ? 'visible' : 'hidden';
     if (!locked && SAVE.world !== w.id) { SAVE.world = w.id; persist(); }
@@ -1345,12 +1369,14 @@ function initPlayer() {
     jump() {
       if (this.grounded && !this.falling) {
         this.vy = 10.2; this.grounded = false;
-        SAVE.stats.jumps++; Audio2.jump();
+        if (!Mind.driving) SAVE.stats.jumps++;
+        Audio2.jump();
       }
     },
     slam() {
-      if (!this.grounded) { this.vy = -34; SAVE.stats.slams++; Audio2.slam(); }
-      else { this.squash = 1; SAVE.stats.slams++; Audio2.slam(); }
+      if (!this.grounded) this.vy = -34; else this.squash = 1;
+      if (!Mind.driving) SAVE.stats.slams++;
+      Audio2.slam();
     },
     update(dt, speed) {
       // lane steering
@@ -1380,6 +1406,11 @@ function initPlayer() {
       bubble.rotation.y += dt * 1.5;
       const pulse = 1 + Math.sin(Scene3D.time * 6) * 0.04;
       bubble.scale.setScalar(pulse);
+    },
+    pose(x, y) {   // place without physics (used by the crash replay)
+      ball.rotation.x -= 0.2;
+      group.position.set(x, BALL_R + y, PLAYER_Z);
+      blob.position.y = -y + 0.031 - BALL_R;
     },
     setShield(on) { bubble.visible = on; },
     hide() { group.visible = false; },
@@ -1623,6 +1654,410 @@ function initTrack() {
   return { obstacles, coins, pows, spawnChunk, clear, clearAhead, update };
 }
 
+/* ============================ MIND ============================
+   A second player that shares your controls. No scripts, no hidden
+   knowledge: it reads the same track you see, simulates what each move
+   would do with the game's own physics, and picks a future.
+     look    rolls the visible track forward in time
+     search  imagines move sequences and keeps the ones that live
+     autopsy finds the last moment a crash was still avoidable
+     Reader  learns to guess which way YOU will move next          */
+
+const Mind = (() => {
+  const H = 1 / 60;                        // simulation step
+  const N = 0, L = 1, R = 2, J = 3, SL = 4;  // stay, left, right, jump, slam
+  const VERB = ['doing nothing', 'left', 'right', 'jump', 'slam'];
+  const JUMP_VY = 10.2, SLAM_VY = -34, G = 26;
+  const kLane = damp(14, H);
+
+  /* ---------- look: roll the track forward `steps` frames ---------- */
+  function look(s, steps, margin, withLoot) {
+    const D = new Float32Array(steps + 1);
+    const safe = new Uint8Array(steps + 1);
+    const hits = Array.from({ length: steps + 1 }, () => null);
+    const loot = withLoot ? Array.from({ length: steps + 1 }, () => null) : null;
+    let speed = s.speed, dist = s.dist, boost = s.boost, ifr = s.iframes;
+    for (let k = 1; k <= steps; k++) {
+      const tgt = (s.base + Math.min(dist * 0.0045, 13)) * (boost > 0 ? 1.75 : 1);
+      speed = lerp(speed, tgt, damp(1.6, H));
+      dist += speed * H; D[k] = D[k - 1] + speed * H;
+      ifr = Math.max(0, ifr - H); boost = Math.max(0, boost - H);
+      safe[k] = ifr > 0 || boost > 0 ? 1 : 0;
+    }
+    const at = z => { let a = 0, b = steps; while (a < b) { const m = (a + b) >> 1; if (D[m] < z) a = m + 1; else b = m; } return a; };
+    for (const o of Track.obstacles) {
+      if (o.dead) continue;
+      const z = o.mesh.position.z - s.shift, reach = o.def.len / 2 + BALL_R * 0.7 + margin;
+      if (z > reach || -z - reach > D[steps]) continue;
+      for (let k = Math.max(1, at(-z - reach)); k <= steps && z + D[k] <= reach; k++) {
+        if (safe[k]) continue;
+        const x = o.def.moving ? Math.sin((s.time + (k - 1) * H) * 2.2 + o.phase) * LANE_X[2] : o.mesh.position.x;
+        (hits[k] || (hits[k] = [])).push({ o, x, w: o.def.halfW + BALL_R * 0.72 + margin });
+      }
+    }
+    if (withLoot) {
+      const add = (z, item) => { if (z > 0 || -z > D[steps]) return; const k = at(-z); if (k > 0) (loot[k] || (loot[k] = [])).push(item); };
+      if (!(Game.powers.magnet.t > 0)) for (const c of Track.coins) if (!c.dead) add(c.mesh.position.z, { x: c.mesh.position.x, y: c.mesh.position.y, r: 1.0, v: 1 });
+      for (const p of Track.pows) if (!p.dead) add(p.mesh.position.z, { x: p.mesh.position.x, y: 1, r: 1.4, v: p.type === 'doubler' ? 5 : 8 });
+    }
+    return { D, hits, loot, steps };
+  }
+
+  const probe = { y: 0 };
+  function touching(list, x, y, margin) {
+    for (const h of list) {
+      if (h.o.def.halfW < 50 && Math.abs(h.x - x) > h.w) continue;
+      probe.y = h.o.type === 'bar' ? y + margin : y - margin;
+      if (h.o.def.hitY(probe)) return h.o;
+    }
+    return null;
+  }
+
+  /* one frame of the relic's own physics (mirrors Player.update) */
+  function stepBody(b) {
+    b.x = lerp(b.x, LANE_X[b.lane], kLane);
+    if (!b.ground) { b.vy -= G * H; b.y += b.vy * H; if (b.y <= 0) { b.y = 0; b.vy = 0; b.ground = true; } }
+  }
+  function press(b, a) {
+    if (a === L) b.lane--; else if (a === R) b.lane++;
+    else if (a === J) { b.vy = JUMP_VY; b.ground = false; }
+    else if (a === SL) b.vy = SLAM_VY;
+  }
+  const can = (b, a) => a === N || (a === L && b.lane > 0) || (a === R && b.lane < 2) || (a === J && b.ground) || (a === SL && !b.ground);
+
+  /* ---------- search: imagine, merge look-alike futures, drop the dead ----------
+     One move per `hold` frames, except the first `fine` frames, where every frame may hold a move. */
+  function search(w, s, hold, beam, margin, fine = 0) {
+    const deaths = [];
+    let tried = 0;
+    let layer = [{ x: s.x, y: s.y, vy: s.vy, lane: s.lane, ground: s.grounded, score: 0, act: N, up: null, k: 0 }];
+    for (let at = 0, len; at < w.steps; at += len) {
+      len = Math.min(at < fine ? 1 : hold, w.steps - at);
+      const next = new Map();
+      for (const n of layer) for (let a = 0; a < 5; a++) {
+        if (!can(n, a)) continue;
+        tried++;
+        const c = { x: n.x, y: n.y, vy: n.vy, lane: n.lane, ground: n.ground, score: n.score - (a === N ? 0 : a === J ? 0.35 : 0.18), act: a, up: n, k: at };
+        press(c, a);
+        let ob = null, k = at + 1;
+        for (const end = k + len; k < end; k++) {
+          stepBody(c);
+          if (w.hits[k] && (ob = touching(w.hits[k], c.x, c.y, margin))) break;
+          if (w.loot && w.loot[k]) for (const i of w.loot[k]) { const dx = i.x - c.x, dy = i.y - c.y - BALL_R; if (dx * dx + dy * dy < i.r) c.score += i.v; }
+        }
+        if (ob) { deaths.push({ node: c, k, ob }); continue; }
+        const key = c.lane + 3 * (Math.round((c.x + 2.4) * 4) + 24 * (c.ground ? 0 : 1 + Math.round(c.y * 5) + 16 * Math.round((c.vy + 36) / 2.5)));
+        const old = next.get(key);
+        if (!old || c.score > old.score) next.set(key, c);
+      }
+      if (!next.size) return { ok: false, best: null, ends: [], deaths, tried };
+      layer = [...next.values()];
+      if (layer.length > beam) layer = layer.sort((a, b) => b.score - a.score).slice(0, beam);
+    }
+    let best = null;
+    for (const n of layer) {
+      n.end = n.score + (n.lane === 1 ? 0.3 : 0) + (n.ground ? 0.4 : 0);
+      if (!best || n.end > best.end) best = n;
+    }
+    return { ok: true, best, ends: layer, deaths, tried };
+  }
+  /* a plan is { frame: move }, moves only */
+  const planOf = n => { const out = {}; for (; n && n.up; n = n.up) if (n.act) out[n.k] = n.act; return out; };
+  const firstOf = plan => plan[Math.min(...Object.keys(plan))] || N;
+  
+  /* carry out a plan and return every frame of it */
+  function trace(s, plan, steps) {
+    const b = { x: s.x, y: s.y, vy: s.vy, lane: s.lane, ground: s.grounded }, pts = [{ x: b.x, y: b.y }];
+    for (let k = 1; k <= steps; k++) {
+      const a = plan[k - 1]; if (a && can(b, a)) press(b, a);
+      stepBody(b); pts.push({ x: b.x, y: b.y });
+    }
+    return pts;
+  }
+
+  /* ---------- the present moment, as numbers ---------- */
+  let odo = 0;   // metres the track has scrolled, so old frames can be placed again
+  const now = () => ({
+    x: Player.x, y: Player.y, vy: Player.vy, lane: Player.lane, grounded: Player.grounded,
+    speed: Game.speed, dist: Game.dist, base: Game.world.baseSpeed, time: Scene3D.time,
+    boost: Game.powers.boost.t, iframes: Game.iframes, shield: Game.powers.shield.t, shift: 0, odo,
+  });
+
+  /* ---------- Reader: guess the human's next move, then learn from the answer ----------
+     A tiny softmax model. The guess that counts was made 0.25 s BEFORE the input. */
+  const NF = 19, LAG = 0.25;
+  function prior() {   // hand-set starting hunch; your own play bends it from here
+    const w = Array.from({ length: 4 }, () => new Array(NF).fill(0));
+    // per lane (left, own, right): edge, solid, hoppable, coins | bar, airborne, last move x4, bias
+    w[0][0] = -6; w[0][1] = -2; w[0][2] = -1; w[0][3] = 1; w[0][5] = 1.5; w[0][11] = -1;
+    w[1][8] = -6; w[1][9] = -2; w[1][10] = -1; w[1][11] = 1; w[1][5] = 1.5; w[1][3] = -1;
+    w[2][6] = 2; w[2][13] = -5; w[2][12] = -1;
+    w[3][13] = 2; w[3][12] = 1; w[3][18] = -2;
+    return w;
+  }
+  const mem = () => SAVE.mind || (SAVE.mind = { w: prior(), n: 0, hit: 0, runs: 0 });
+  let views = [], lastMove = -1, sinceView = 0, read = { n: 0, hit: 0, tally: [0, 0, 0, 0] };
+  function view() {
+    const f = new Array(NF).fill(0), v = Math.max(Game.speed, 6);
+    for (let i = 0; i < 3; i++) if (Player.lane + i - 1 < 0 || Player.lane + i - 1 > 2) f[i * 4] = 1;
+    for (const o of Track.obstacles) {
+      const t = -o.mesh.position.z / v; if (o.dead || t < -0.05 || t > 1.6) continue;
+      const near = Math.exp(-Math.max(t, 0) / 0.6);
+      if (o.type === 'bar') { f[12] = Math.max(f[12], near); continue; }
+      const i = Math.round(o.mesh.position.x / LANE_X[2]) + 1 - Player.lane + 1;
+      if (i < 0 || i > 2) continue;
+      const slot = i * 4 + (o.type === 'wall' || o.type === 'crate2' ? 1 : 2);
+      f[slot] = Math.max(f[slot], near);
+    }
+    for (const c of Track.coins) {
+      const t = -c.mesh.position.z / v; if (c.dead || t < 0 || t > 1.2) continue;
+      const i = Math.round(c.mesh.position.x / LANE_X[2]) + 1 - Player.lane + 1;
+      if (i >= 0 && i <= 2) f[i * 4 + 3] = Math.min(1, f[i * 4 + 3] + 0.2);
+    }
+    f[13] = Player.grounded ? 0 : 1;
+    if (lastMove >= 0) f[14 + lastMove] = 1;
+    f[18] = 1;
+    return f;
+  }
+  function odds(w, f) {
+    const z = w.map(r => r.reduce((a, v, i) => a + v * f[i], 0)), m = Math.max(...z), e = z.map(v => Math.exp(v - m)), t = e.reduce((a, b) => a + b, 0);
+    return e.map(v => v / t);
+  }
+  function onHuman(a) {   // a: 1 left, 2 right, 3 jump, 4 slam — called just before the move happens
+    if (!can({ lane: Player.lane, ground: Player.grounded }, a)) return;
+    const t = Scene3D.time; let v = null;
+    for (const q of views) if (q.t <= t - LAG) v = q;
+    if (v) {
+      const m = mem(), p = odds(m.w, v.f), y = a - 1, guess = p.indexOf(Math.max(...p));
+      read.n++; read.tally[y]++; m.n++;
+      if (guess === y) { read.hit++; m.hit++; }
+      for (let c = 0; c < 4; c++) for (let i = 0; i < NF; i++) m.w[c][i] += 0.22 * ((c === y ? 1 : 0) - p[c]) * v.f[i];
+    }
+    lastMove = a - 1;
+  }
+  function readLine() {
+    if (read.n < 8) return '';
+    const base = Math.max(...read.tally), pc = Math.round(100 * read.hit / read.n);
+    return read.hit > base
+      ? `I called ${read.hit} of your ${read.n} moves a quarter second early (${pc}%). Always guessing your favourite would get ${base}.`
+      : `I called only ${read.hit} of your ${read.n} moves early. Always guessing your favourite gets ${base}. You're hard to read. For now.`;
+  }
+
+  /* ---------- memory of the last few seconds ---------- */
+  let hist = [], clock = 0;
+  function remember(dt) {
+    clock += dt;
+    const s = now(); s.at = clock; hist.push(s);
+    while (hist.length && hist[0].at < clock - 2.6) hist.shift();
+    if ((sinceView += dt) > 0.05) { sinceView = 0; views.push({ t: Scene3D.time, f: view() }); if (views.length > 14) views.shift(); }
+  }
+
+  /* ---------- autopsy: walk back from the crash until something survives ---------- */
+  let post = null;
+  const KILLER = { crate1: 'A crate', crate2: 'Stacked crates', wall: 'A wall', bar: 'The bar', pit: 'The pit', mover: 'The moving crate' };
+  function onCrash(ob) {
+    if (!hist.length) return;
+    const end = hist[hist.length - 1].at + H;
+    let from = hist.length;   // only the stretch where nothing was protecting the relic
+    while (from > 0 && !(hist[from - 1].boost > 0 || hist[from - 1].iframes > 0 || hist[from - 1].shield > 0)) from--;
+    post = { end, i: hist.length - 1, from, ob, last: null, plan: null, done: false, by: driving };
+  }
+  function autopsyStep() {   // one slice per frame, so the crash animation stays smooth
+    const p = post; if (!p || p.done) return;
+    const s = p.i >= p.from ? hist[p.i] : null;
+    if (!s || p.end - s.at > 1.6) { p.done = true; return; }
+    // a move may land on any single frame near the impact; after it, every third is plenty
+    const cut = { ...s, shift: odo - s.odo }, left = Math.ceil((p.end - s.at) / H), w = look(cut, left + 54, 0, false);
+    const r = search(w, cut, 3, 500, 0, left + 12);
+    if (r.ok) { p.last = cut; p.plan = planOf(r.best); p.ago = p.end - s.at; p.steps = w.steps; p.done = true; }
+    p.i--;
+  }
+  function verdict() {
+    const p = post; if (!p) return null;
+    while (!p.done) autopsyStep();
+    const got = `${KILLER[p.ob]} got ${p.by ? 'me' : 'you'}. `;
+    if (!p.last) return { text: got + (p.i < p.from && p.from > 0 ? 'Your protection ran out with it already on top of you. Bad luck, not bad play.' : 'I went back through every frame and found no way out.'), can: false };
+    const a = firstOf(p.plan), ago = p.ago < 0.095 ? p.ago.toFixed(2) : p.ago.toFixed(1);
+    const how = a === N ? `The last way out was <b>doing nothing</b>, ${ago}s before impact. The final move did it.`
+      : `The last way out was <b>${VERB[a]}</b>, ${ago}s before impact. After that, nothing I can find saves ${p.by ? 'me' : 'you'}.`;
+    return { text: got + how, can: true };
+  }
+
+  /* ---------- drawing imagined futures ---------- */
+  let dream = null;
+  function initDream() {
+    const scene = Scene3D.scene, g = new THREE.Group(); scene.add(g);
+    const MAXV = 9000, geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXV * 3), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAXV * 4), 4));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    mesh.frustumCulled = false; mesh.renderOrder = 5; g.add(mesh);
+    const dg = new THREE.BufferGeometry();
+    dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
+    const dots = new THREE.Points(dg, new THREE.PointsMaterial({ map: TEX.circle, color: 0xff3048, size: 0.85, transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false }));
+    dots.frustumCulled = false; dots.renderOrder = 6; g.add(dots);
+    const ghost = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 24, 16), new THREE.MeshStandardMaterial({ color: 0xffd35c, emissive: 0xffa51e, emissiveIntensity: 0.9, transparent: true, opacity: 0.85, roughness: 0.3 }));
+    ghost.visible = false; scene.add(ghost);
+    dream = { g, geo, dg, ghost, v: 0, dots: 0 };
+    g.visible = false;
+  }
+  function ribbon(pts, D, to, width, rgb, a0, a1, lift = 0.12) {
+    const P = dream.geo.attributes.position.array, C = dream.geo.attributes.color.array;
+    const pt = k => [pts[k].x, pts[k].y + lift, -D[k]];
+    let prev = null;
+    for (let k = 0; k <= to; k = k === to ? to + 1 : Math.min(k + 3, to)) {
+      const q = pt(k), f = k / Math.max(to, 1), al = lerp(a0, a1, f), n = prev ? [q[2] - prev.q[2], -(q[0] - prev.q[0])] : [-1, 0];
+      const m = Math.hypot(n[0], n[1]) || 1, sx = n[0] / m * width / 2, sz = n[1] / m * width / 2;
+      const cur = { q, l: [q[0] + sx, q[1], q[2] + sz], r: [q[0] - sx, q[1], q[2] - sz], al };
+      if (prev && dream.v + 6 < P.length / 3) for (const [p, al2] of [[prev.l, prev.al], [prev.r, prev.al], [cur.l, al], [cur.l, al], [prev.r, prev.al], [cur.r, al]]) {
+        P.set(p, dream.v * 3); C.set([rgb[0], rgb[1], rgb[2], al2], dream.v * 4); dream.v++;
+      }
+      prev = cur;
+    }
+  }
+  function draw(s, w, r) {
+    dream.v = 0; dream.dots = 0; dream.g.position.z = 0; dream.g.visible = true;
+    const dp = dream.dg.attributes.position.array, seen = {};
+    let red = 0;
+    for (const d of r.deaths) {   // a few representative crashes per hazard
+      const key = d.ob.lane + ':' + Math.round(d.ob.mesh.position.z) + ':' + d.node.lane; seen[key] = (seen[key] || 0) + 1;
+      if (seen[key] > 2 || red >= 16) continue; red++;
+      const t = trace(s, planOf(d.node), d.k);
+      ribbon(t, w.D, d.k, 0.13, [1, 0.03, 0.06], 0.25, 0.95);
+      if (dream.dots < 40) dp.set([t[d.k].x, t[d.k].y + BALL_R, -w.D[d.k]], dream.dots++ * 3);
+    }
+    if (r.ok) {
+      const by = {}; for (const n of r.ends) { const key = n.lane + ':' + Math.round(n.up.up.up.up.up.up.x) + ':' + firstOf(planOf(n)); if (!by[key] || by[key].end < n.end) by[key] = n; }
+      for (const n of Object.values(by).sort((a, b) => b.end - a.end).slice(0, 9)) if (n !== r.best)
+        ribbon(trace(s, planOf(n), w.steps), w.D, w.steps, 0.13, [0.08, 0.7, 1], 0.7, 0.25);
+      const t = trace(s, planOf(r.best), w.steps);
+      ribbon(t, w.D, w.steps, 0.52, [1, 0.5, 0.03], 0.6, 0.1, 0.14); ribbon(t, w.D, w.steps, 0.2, [1, 0.97, 0.8], 1, 0.1, 0.17);
+    }
+    dream.geo.setDrawRange(0, dream.v); dream.geo.attributes.position.needsUpdate = dream.geo.attributes.color.needsUpdate = true;
+    dream.dg.setDrawRange(0, dream.dots); dream.dg.attributes.position.needsUpdate = true;
+  }
+
+  /* ---------- voice: says only what the search actually found ---------- */
+  let quiet = 0, lastKey = '', lastSaid = '';
+  const NAMES = ['left', 'middle', 'right'];
+  function say(text, sub = '', hold = 2) {
+    $('mindLine').innerHTML = `<b>${text}</b>${sub ? `<i>${sub}</i>` : ''}`; $('mindLine').style.opacity = 1;
+    lastSaid = text; quiet = hold;
+  }
+  const oneOf = a => pick(a.filter(t => t !== lastSaid)) || a[0];
+  function narrate(r, s) {
+    const sub = `${r.tried.toLocaleString('en-US')} futures · ${r.deaths.length.toLocaleString('en-US')} crash`;
+    if (s.boost > 0.5) { if (lastKey !== 'boost') { lastKey = 'boost'; say(oneOf(['Invincible. Being smart is optional.', 'Through, not around.']), sub); } return; }
+    const ahead = Track.obstacles.filter(o => !o.dead && -o.mesh.position.z > 1.5 && -o.mesh.position.z < s.speed * 1.5).sort((a, b) => b.mesh.position.z - a.mesh.position.z);
+    if (!ahead.length) { if (lastKey !== 'clear') { lastKey = 'clear'; say(oneOf(['Clear road. Suspicious.', 'Nothing ahead. Taking the coins.', 'Quiet. I like quiet.']), sub, 1.6); } return; }
+    const z0 = ahead[0].mesh.position.z, grp = ahead.filter(o => Math.abs(o.mesh.position.z - z0) < 2.5), key = ahead[0].type + Math.round(z0 + -odo);
+    if (key === lastKey) return; lastKey = key;
+    const t = trace(s, planOf(r.best), Math.min(142, Math.ceil(-z0 / s.speed * 60))), end = t[t.length - 1];
+    const lane = Math.round(end.x / LANE_X[2]) + 1, goes = lane === s.lane ? `Staying ${NAMES[lane]}` : `Going ${NAMES[lane]}`;
+    const solid = grp.filter(o => o.type !== 'bar').map(o => o.lane);
+    const over = end.y > 0.6 && grp.some(o => o.lane === lane || o.type === 'mover');
+    let line;
+    if (ahead[0].type === 'bar') line = oneOf(['Bar, wall to wall. Stay low.', 'Bar ahead. The trick is to not jump.']);
+    else if (ahead[0].type === 'mover') line = over ? 'That crate is pacing. Over it.' : oneOf(["That crate is pacing. I know where it won't be.", 'Moving crate. I timed it.']);
+    else if (new Set(solid).size === 3) line = ahead[0].type === 'pit' ? oneOf(['No floor. Jump.', 'Pit, edge to edge. Over.']) : `All three blocked. Over the ${NAMES[lane]}.`;
+    else if (new Set(solid).size === 2) line = `${solid.map(l => NAMES[l]).sort().join(' and ').replace(/^./, c => c.toUpperCase())} blocked. ${over ? 'Over it.' : goes + '.'}`;
+    else line = over ? oneOf(['Could go around. Coins say over.', 'Over it. There are coins up there.']) : solid[0] === s.lane ? `${grp[0].type === 'pit' ? 'Hole' : 'Block'} in my lane. ${goes}.` : oneOf([`Something on the ${NAMES[solid[0]]}. Not my problem.`, `${goes}.`]);
+    say(line, sub, 1.4);
+  }
+
+  /* ---------- driving ---------- */
+  let driving = false, sinceThink = 1, armed = false;
+  const last = { r: null };
+  const HOLD = 6, STEPS = 144;            // one input per 0.1 s at most, 2.4 s of foresight
+  function think() {
+    const s = now(), w = look(s, STEPS, 0.1, true), r = search(w, s, HOLD, 140, 0.08);
+    if (!r.ok) {   // boxed in with safety margins on: try again with none
+      const w2 = look(s, 90, 0.01, false), r2 = search(w2, s, 3, 500, 0.01);
+      if (r2.ok) { last.r = r2; last.tight = (last.tight || 0) + 1; return { s, w: w2, r: r2, a: planOf(r2.best)[0] || N, hold: 3 }; }
+    }
+    last.r = r;
+    const n = r.ok ? r.best : r.deaths.length ? r.deaths[r.deaths.length - 1].node : null;   // doomed? go as far as possible
+    return { s, w, r, a: planOf(n)[0] || N, hold: HOLD };
+  }
+  function tick(dt) {
+    remember(dt);
+    if (quiet > 0 && (quiet -= dt) <= 0 && !driving) $('mindLine').style.opacity = 0;
+    if (!driving) return;
+    if (dream.g.visible) dream.g.position.z += Game.speed * dt;
+    sinceThink += dt;
+    if (sinceThink < (last.gap || 0.1) - 0.004) return;
+    sinceThink = 0;
+    const p = think(); last.gap = p.hold * H;
+    if (p.a === L) Player.steer(-1); else if (p.a === R) Player.steer(1); else if (p.a === J) Player.jump(); else if (p.a === SL) Player.slam();
+    if (!api.headless) { draw(p.s, p.w, p.r); if (quiet <= 0) narrate(p.r, p.s); }
+  }
+  function take() {
+    if (driving) return; driving = true; sinceThink = 1; last.gap = 0; lastKey = '';
+    $('mindBtn').classList.add('on'); say(oneOf(['Got it.', 'I have it.', 'Hands off. Watch.']), 'touch anything to take it back', 1.6);
+  }
+  function release(quietly) {
+    if (!driving) return; driving = false;
+    $('mindBtn').classList.remove('on'); if (dream) dream.g.visible = false;
+    if (quietly) $('mindLine').style.opacity = 0; else say(oneOf(["You have it.", 'All yours.']), '', 1.2);
+  }
+
+  /* ---------- show the way out: rewind, then let both versions of the run play ---------- */
+  let show = null;
+  function replay(done) {
+    const p = post; if (!p || !p.last) return;
+    const t0 = Math.max(p.last.at - 1.0, hist[0].at), steps = p.steps;
+    show = { done, p, t0, t: p.end, phase: 'back', home: odo, at: odo, pts: trace(p.last, p.plan, steps), D: look(p.last, steps, 0, false).D, steps, burst: false };
+    Game.state = 'replay'; Player.group.visible = true;
+    say('Rewinding.', '', 1);
+  }
+  function scrollTo(o) {
+    const d = o - show.at; show.at = o;
+    for (const list of [Track.obstacles, Track.coins, Track.pows]) for (const i of list) i.mesh.position.z += d;
+  }
+  function past(t) { let a = hist[0]; for (const h of hist) if (h.at <= t) a = h; return a; }
+  function replayFrame(dt) {
+    const v = show, p = v.p, last = p.last;
+    if (v.phase === 'back') { v.t -= dt * 1.9; if (v.t <= v.t0) { v.t = v.t0; v.phase = 'play'; } }
+    else v.t += dt * (Math.abs(v.t - last.at) < 0.16 ? 0.16 : 0.55);
+    const s = past(v.t), split = v.t >= last.at, k = clamp((v.t - last.at) / H, 0, v.steps);
+    const k0 = Math.floor(k), k1 = Math.min(k0 + 1, v.steps), f = k - k0;
+    const o = split ? last.odo + lerp(v.D[k0], v.D[k1], f) : s.odo + Math.min(v.t - s.at, 0.05) * s.speed, before = v.at;
+    scrollTo(o);
+    for (const ob of Track.obstacles) if (ob.def.moving) ob.mesh.position.x = Math.sin((s.time + v.t - s.at) * 2.2 + ob.phase) * LANE_X[2];
+    const dead = v.t >= p.end;
+    Player.pose(s.x, s.y); if (dead) Player.hide(); else Player.group.visible = true;
+    if (dead && !v.burst) { v.burst = true; Scene3D.burst(new THREE.Vector3(s.x, 0.8, 0), 0xff4a5a, 2, 0.6); }
+    const g = dream.ghost; g.visible = split;
+    if (split) { const x = lerp(v.pts[k0].x, v.pts[k1].x, f), y = lerp(v.pts[k0].y, v.pts[k1].y, f); g.position.set(x, BALL_R + y, 0); }
+    if (split && !v.drawn) {
+      v.drawn = true; dream.v = dream.dots = 0; dream.g.visible = true;
+      ribbon(v.pts, v.D, v.steps, 0.5, [1, 0.5, 0.03], 0.6, 0.1, 0.14); ribbon(v.pts, v.D, v.steps, 0.18, [1, 0.97, 0.8], 1, 0.3, 0.17);
+      dream.geo.setDrawRange(0, dream.v); dream.dg.setDrawRange(0, 0);
+      dream.geo.attributes.position.needsUpdate = dream.geo.attributes.color.needsUpdate = true;
+      const a = firstOf(p.plan);
+      say(a === N ? 'Here. Do nothing.' : `Here. ${VERB[a][0].toUpperCase() + VERB[a].slice(1)}.`, 'gold is the run you could have had', 9);
+    }
+    if (split) dream.g.position.z = v.at - last.odo;
+    if (v.phase === 'play' && v.t >= last.at + v.steps * H) { stop(); return 0; }
+    return (v.at - before) / Math.max(dt, 1e-3);
+  }
+  function stop() {
+    const v = show; if (!v) return;
+    scrollTo(v.home); show = null; dream.g.visible = false; dream.ghost.visible = false; Player.hide();
+    $('mindLine').style.opacity = 0; Game.state = 'crash'; v.done();
+  }
+
+  const api = {
+    headless: false, initDream, tick, take, release, onHuman, onCrash, autopsyStep, verdict, readLine, replay, replayFrame, stop,
+    moved(m) { odo += m; },
+    reset() { hist = []; views = []; post = null; lastMove = -1; read = { n: 0, hit: 0, tally: [0, 0, 0, 0] }; quiet = 0; last.tight = 0; if (dream) dream.g.visible = false; $('mindLine').style.opacity = 0; },
+    forget() { hist = []; views = []; post = null; },
+    get driving() { return driving; }, get last() { return last; }, get read() { return read; }, get post() { return post; },
+    get dream() { return dream; }, look, search, now, trace, planOf, think, odds, prior, view,
+  };
+  return api;
+})();
+
 /* ============================ GAME ============================ */
 
 const Game = {
@@ -1631,6 +2066,7 @@ const Game = {
   powers: {}, iframes: 0, shake: 0, reviveUsed: false,
   runStats: { dist: 0, coins: 0 },
   coinStreak: 0, lastCoinT: 0, lastMilestone: 0,
+  start: 0, mindDist: 0, mindCoins: 0, banked: { dist: 0, coins: 0 },
 };
 
 function resetPowers() {
@@ -1653,7 +2089,13 @@ function startRun() {
   Game.dist = upgTier('headstart') * 120;
   Game.runCoins = 0;
   Game.runStats = { dist: 0, coins: 0 };
-  Game.nextChunkAt = Game.dist + 30;
+  Game.start = Game.dist; Game.mindDist = Game.mindCoins = 0; Game.banked = { dist: 0, coins: 0 };
+  Mind.release(true); Mind.reset();
+  // fill the visible track now, so the first hazard arrives in seconds rather than after 180m
+  const d0 = clamp(Game.dist / 2600, 0, 1);
+  let z = -60;
+  while (z > SPAWN_Z) z -= Track.spawnChunk(z, d0) + lerp(30, 15, d0) + rand(-3, 5);
+  Game.nextChunkAt = Game.dist + SPAWN_Z - z;
   Game.iframes = Game.dist > 0 ? 1.2 : 0;
   Game.shake = 0;
   Game.reviveUsed = false;
@@ -1673,7 +2115,7 @@ function startRun() {
 
 function activatePower(type) {
   Game.powers[type].max = Game.powers[type].t = powerDur[type]();
-  SAVE.stats.powerups++;
+  if (!Mind.driving) SAVE.stats.powerups++;
   Audio2.power();
   if (type === 'boost') Audio2.boost();
   UI.combo({ magnet: '🧲 MAGNET', shield: '🛡 SHIELD', doubler: '✖2 COINS', boost: '🚀 BOOST' }[type], 'var(--cyan)');
@@ -1683,7 +2125,7 @@ function smashOb(o) {
   o.dead = true;
   Scene3D.burst(o.mesh.position.clone().setY(1), 0xffa04a, 1.6, 0.6);
   Audio2.shieldPop();
-  SAVE.stats.boostSmash++;
+  if (!Mind.driving) SAVE.stats.boostSmash++;
   Game.shake = Math.max(Game.shake, 0.35);
 }
 
@@ -1699,11 +2141,12 @@ function hitObstacle(o) {
     Game.iframes = 1.0;
     return;
   }
-  crash(false);
+  crash(false, o);
 }
 
-function crash(intoPit) {
+function crash(intoPit, ob) {
   Game.state = 'crash';
+  Mind.onCrash(ob ? ob.type : 'crate1');
   Audio2.crash();
   Audio2.stopMusic();
   Game.shake = 1;
@@ -1725,6 +2168,7 @@ function doRevive() {
   persist();
   Game.reviveUsed = true;
   Track.clearAhead(30);
+  Mind.forget();
   Player.reset();
   Game.powers.shield.t = Game.powers.shield.max = 3;
   Player.setShield(true);
@@ -1739,34 +2183,42 @@ function doRevive() {
 function showGameOver() {
   const w = Game.world;
   const dist = Math.floor(Game.dist);
-  Game.runStats.dist = dist;
-  Game.runStats.coins = Game.runCoins;
+  const drove = Math.floor(Game.mindDist);
+  Mind.release(true);
 
-  // bank + stats
-  SAVE.coins += Game.runCoins;
-  SAVE.stats.runs++;
-  SAVE.stats.distTotal += dist;
-  SAVE.stats.coinsTotal += Game.runCoins;
-  SAVE.stats.maxDist = Math.max(SAVE.stats.maxDist, dist);
-  SAVE.stats.maxCoins = Math.max(SAVE.stats.maxCoins, Game.runCoins);
-  const isBest = dist > (SAVE.best[w.id] || 0);
-  if (isBest) SAVE.best[w.id] = dist;
-
-  missionEvent('stat');
-  missionEvent('single', Game.runStats);
-  checkAchievements();
-
-  // xp (after missions so the bar animation shows run xp)
+  // only what you rolled yourself counts, and each metre and coin is banked once (a revive continues the same run)
+  const mine = dist - drove, myCoins = Game.runCoins - Game.mindCoins;
+  const played = Game.dist - Game.start - Game.mindDist > 5;
+  const newDist = played ? mine - Game.banked.dist : 0, newCoins = myCoins - Game.banked.coins;
   const oldLevel = SAVE.level, oldXp = SAVE.xp;
-  const xpGain = Math.round((dist * (1 + (w.mult - 1) * 0.5) + Game.runCoins * 0.8) * xpMult());
-  const gained = grantXP(xpGain);
+  let isBest = false, xpGain = 0, gained = 0;
+  if (played) {
+    Game.runStats.dist = mine;
+    Game.runStats.coins = myCoins;
+    SAVE.coins += newCoins;
+    if (!Game.reviveUsed) SAVE.stats.runs++;
+    SAVE.stats.distTotal += newDist;
+    SAVE.stats.coinsTotal += newCoins;
+    SAVE.stats.maxDist = Math.max(SAVE.stats.maxDist, mine);
+    SAVE.stats.maxCoins = Math.max(SAVE.stats.maxCoins, myCoins);
+    isBest = mine > (SAVE.best[w.id] || 0);
+    if (isBest) SAVE.best[w.id] = mine;
+    Game.banked = { dist: mine, coins: myCoins };
+
+    missionEvent('stat');
+    missionEvent('single', Game.runStats);
+    checkAchievements();
+    xpGain = Math.round((newDist * (1 + (w.mult - 1) * 0.5) + newCoins * 0.8) * xpMult());
+    grantXP(xpGain);
+    gained = SAVE.level - oldLevel;
+  }
   persist();
 
   // fill UI
   $('overTitle').textContent = pick(['RUN COMPLETE', 'SO CLOSE!', 'NICE RUN!', 'CRASHED!']);
-  $('overWorld').textContent = w.name;
+  $('overWorld').textContent = w.name + (drove ? ` · I drove ${fmtM(drove)}, that part doesn't count` : '');
   $('overDist').textContent = fmtM(dist);
-  $('overCoins').textContent = '+' + fmt(Game.runCoins);
+  $('overCoins').textContent = '+' + fmt(myCoins);
   $('newBest').style.display = isBest && dist > 0 ? 'block' : 'none';
   $('lvlUpFlash').style.display = 'none';
 
@@ -1779,6 +2231,7 @@ function showGameOver() {
   } else reviveBtn.classList.add('hidden');
 
   UI.overlay('overScr', true);
+  renderWayOut();
 
   // animate xp bar
   const bar = $('overXpBar');
@@ -1808,7 +2261,18 @@ function showGameOver() {
   }));
 }
 
+/* what the mind has to say about the crash */
+function renderWayOut() {
+  const v = Mind.verdict();
+  $('wayOut').classList.toggle('hidden', !v);
+  if (!v) return;
+  $('wayTxt').innerHTML = v.text;
+  $('wayBtn').classList.toggle('hidden', !v.can);
+  $('readTxt').textContent = Mind.readLine();
+}
+
 function goMenu() {
+  Mind.release(true);
   Game.state = 'menu';
   Audio2.stopMusic();
   Track.clear();
@@ -1851,7 +2315,7 @@ function checkCollisions() {
         Audio2.shieldPop(); Game.iframes = 1;
         continue;
       }
-      crash(true);
+      crash(true, ob);
       return;
     }
     hitObstacle(ob);
@@ -1881,6 +2345,7 @@ function checkCollisions() {
         Game.lastCoinT = now;
         const value = Math.max(1, Math.round(Game.world.mult * coinValueMult() * (Game.powers.doubler.t > 0 ? 2 : 1)));
         Game.runCoins += value;
+        if (Mind.driving) Game.mindCoins += value;
         Audio2.coin(Game.coinStreak);
         Scene3D.burst(cp.clone(), 0xffd35c, 0.55, 0.34);
       }
@@ -1907,6 +2372,9 @@ function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min((t - lastT) / 1000 || 0.016, 0.05);
   lastT = t;
+  if (!Mind.headless) frame(dt);
+}
+function frame(dt) {
   const cam = Scene3D.camera;
 
   if (Game.state === 'menu') {
@@ -1923,13 +2391,26 @@ function loop(t) {
     return;
   }
 
+  if (Game.state === 'replay') {
+    const v = Mind.replayFrame(dt), gx = Mind.dream.ghost.visible ? Mind.dream.ghost.position.x : Player.group.position.x;
+    cam.position.x = lerp(cam.position.x, gx * 0.42, damp(5, dt));
+    cam.position.y = Scene3D.CAM_POS.y;
+    cam.lookAt(Scene3D.CAM_AIM.x + cam.position.x * 0.7, Scene3D.CAM_AIM.y, Scene3D.CAM_AIM.z);
+    Scene3D.update(dt, v);
+    Scene3D.render();
+    return;
+  }
+
   const crashing = Game.state === 'crash';
   const w = Game.world;
   const boost = Game.powers.boost.t > 0;
+  if (!crashing) Mind.tick(dt);
   const targetSpeed = crashing ? 0 : (w.baseSpeed + Math.min(Game.dist * 0.0045, 13)) * (boost ? 1.75 : 1);
   Game.speed = lerp(Game.speed, targetSpeed, damp(crashing ? 6 : 1.6, dt));
 
-  if (!crashing) {
+  if (crashing) Mind.autopsyStep();
+  else {
+    if (Mind.driving) Game.mindDist += Game.speed * dt;
     Game.dist += Game.speed * dt;
     Game.iframes = Math.max(0, Game.iframes - dt);
     // power timers
@@ -1938,6 +2419,7 @@ function loop(t) {
       if (p.t > 0) {
         p.t = Math.max(0, p.t - dt);
         if (k === 'shield') Player.setShield(p.t > 0);
+        if (k === 'boost' && p.t === 0) Game.iframes = Math.max(Game.iframes, 0.8);   // never drop out of a boost inside a wall
       }
     }
     // spawn chunks
@@ -1955,6 +2437,7 @@ function loop(t) {
   }
 
   Track.update(dt, Game.speed, Scene3D.time);
+  Mind.moved(Game.speed * dt);
   Player.update(dt, Game.speed);
   if (!crashing) checkCollisions();
   if (crashing && Player.falling && Player.y < -4) Player.hide();
@@ -1964,7 +2447,7 @@ function loop(t) {
   const shx = (Math.random() - 0.5) * Game.shake * 0.5;
   const shy = (Math.random() - 0.5) * Game.shake * 0.5;
   cam.position.x = lerp(cam.position.x, Player.x * 0.42, damp(6, dt)) + shx;
-  cam.position.y = Scene3D.CAM_POS.y + Player.y * 0.22 + shy;
+  cam.position.y = Scene3D.CAM_POS.y + Math.max(Player.y, -2) * 0.22 + shy;   // a pit fall must not drag the camera under the world
   cam.lookAt(Scene3D.CAM_AIM.x + Player.x * 0.3, Scene3D.CAM_AIM.y, Scene3D.CAM_AIM.z);
   const targetFov = (innerHeight > innerWidth ? 66 : 55) + (boost ? 9 : 0);
   if (Math.abs(cam.fov - targetFov) > 0.1) {
@@ -1990,20 +2473,25 @@ function bindInput() {
   let sx = 0, sy = 0, st = 0, swiped = false, tracking = false;
   const THRESH = 26;
 
+  // every human move goes through here: it takes the wheel back, and the mind gets to see if it guessed right
+  function press(a) {
+    Mind.release();
+    Mind.onHuman({ left: 1, right: 2, jump: 3, slam: 4 }[a]);
+    if (a === 'left') Player.steer(-1); else if (a === 'right') Player.steer(1); else Player[a]();
+  }
   function down(x, y) { sx = x; sy = y; st = performance.now(); swiped = false; tracking = true; }
   function move(x, y) {
     if (!tracking || swiped || Game.state !== 'run') return;
     const dx = x - sx, dy = y - sy;
     if (Math.abs(dx) < THRESH && Math.abs(dy) < THRESH) return;
     swiped = true;
-    if (Math.abs(dx) > Math.abs(dy)) Player.steer(dx > 0 ? 1 : -1);
-    else if (dy < 0) Player.jump();
-    else Player.slam();
+    if (Math.abs(dx) > Math.abs(dy)) press(dx > 0 ? 'right' : 'left');
+    else press(dy < 0 ? 'jump' : 'slam');
   }
   function up(x, y) {
     if (!tracking) return;
     tracking = false;
-    if (!swiped && Game.state === 'run' && performance.now() - st < 260) Player.jump();  // tap = jump
+    if (!swiped && Game.state === 'run' && performance.now() - st < 260) press('jump');  // tap = jump
   }
   canvas.addEventListener('pointerdown', e => {
     Audio2.ensure();
@@ -2019,10 +2507,11 @@ function bindInput() {
   addEventListener('keydown', e => {
     if (e.repeat) return;
     if (Game.state === 'run') {
-      if (e.key === 'ArrowLeft' || e.key === 'a') Player.steer(-1);
-      else if (e.key === 'ArrowRight' || e.key === 'd') Player.steer(1);
-      else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') Player.jump();
-      else if (e.key === 'ArrowDown' || e.key === 's') Player.slam();
+      if (e.key === 'ArrowLeft' || e.key === 'a') press('left');
+      else if (e.key === 'ArrowRight' || e.key === 'd') press('right');
+      else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') press('jump');
+      else if (e.key === 'ArrowDown' || e.key === 's') press('slam');
+      else if (e.key === 'm') { if (Mind.driving) Mind.release(); else Mind.take(); }
       else if (e.key === 'Escape' || e.key === 'p') pauseGame();
     } else if (Game.state === 'pause' && (e.key === 'Escape' || e.key === 'p')) resumeGame();
     else if (Game.state === 'menu' && (e.key === ' ' || e.key === 'Enter')) startRun();
@@ -2031,7 +2520,11 @@ function bindInput() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 
   $('playBtn').onclick = () => { Audio2.ui(); startRun(); };
-  $('pauseBtn').onclick = pauseGame;
+  // HUD buttons drop focus after a click, or the next Space (jump) would press them again
+  $('pauseBtn').onclick = () => { $('pauseBtn').blur(); pauseGame(); };
+  $('mindBtn').onclick = () => { $('mindBtn').blur(); if (Game.state === 'run') { if (Mind.driving) Mind.release(); else Mind.take(); } };
+  $('watchBtn').onclick = () => { Audio2.ui(); startRun(); Mind.take(); };
+  $('wayBtn').onclick = () => { Audio2.ui(); UI.overlay('overScr', false); Mind.replay(() => UI.overlay('overScr', true)); };
   $('resumeBtn').onclick = () => { Audio2.ui(); resumeGame(); };
   $('restartBtn').onclick = () => { Audio2.ui(); startRun(); };
   $('quitBtn').onclick = () => { Audio2.ui(); goMenu(); };
@@ -2050,6 +2543,7 @@ function bindInput() {
     Scene3D = initScene3D();
     Player = initPlayer();
     Track = initTrack();
+    Mind.initDream();
     Player.applySkin();
     Player.reset();
     Audio2.set({ sound: SAVE.settings.sound, music: SAVE.settings.music });
@@ -2061,7 +2555,7 @@ function bindInput() {
     UI.renderMenu();
     requestAnimationFrame(loop);
     /* tiny hook for automated smoke tests */
-    window.__rr = { Game, startRun, crash, goMenu, get Player() { return Player; }, get SAVE() { return SAVE; }, get Track() { return Track; }, persist };
+    window.__rr = { Game, Mind, frame, WORLDS, get Scene3D() { return Scene3D; }, startRun, crash, goMenu, get Player() { return Player; }, get SAVE() { return SAVE; }, get Track() { return Track; }, persist };
   } catch (err) {
     $('loadTxt').textContent = 'Failed to start: ' + (err && err.message ? err.message : err);
     console.error(err);

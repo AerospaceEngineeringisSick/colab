@@ -2,6 +2,8 @@
 
 A 3:58 film answering one prompt: *"Prove to me, and make me feel, you are AGI."*
 
+[![Two figures made of light, walking hand in hand under a full moon](poster.jpg)](one-million-points.mp4)
+
 **Watch:** [`one-million-points.mp4`](one-million-points.mp4). 1080p, sound on, full screen, lights down. Near the end it asks you to look at a dot. Do it properly.
 
 > **Heads-up:** the dot scene holds strongly saturated, motionless colour for about 25 seconds. There is a bright splash at 0:16 and a hard cut at 3:21. `check.py` tests for strobing against the WCAG three-flashes rule, but that is not a certified photosensitivity test, so take care if you're sensitive.
@@ -33,6 +35,6 @@ No stock footage, no image or video models. Just under 1,000 (dense) lines of C+
 The instruments are FluidSynth playing MuseScore_General. The effects are synthesised from sines and noise.
 
 ```bash
-./render.sh build 30     # about 15 min on 4 cores
+./render.sh build 30     # about 25 min on 4 cores
 python3 check.py build one-million-points.mp4
 ```

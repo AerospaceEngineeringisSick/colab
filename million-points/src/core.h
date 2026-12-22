@@ -30,9 +30,10 @@ static inline float sq(float x) { return x * x; }
 static inline float gau(float x, float s) { x /= s; return expf(-x * x * .5f); }
 static inline uint32_t hs(uint32_t a) { a ^= a >> 16; a *= 0x7feb352dU; a ^= a >> 15; a *= 0x846ca68bU; a ^= a >> 16; return a; }
 static inline float rnd(uint32_t i, uint32_t k) { return (hs(i * 0x9E3779B1U + k * 0x85EBCA77U + 0x1234567U) >> 8) * (1.f / 16777216.f); }
-// low-discrepancy versions of rnd(i, 0..3): surfaces fill evenly instead of looking like static
+// low-discrepancy versions of rnd(i, 0..3): surfaces fill evenly instead of looking like static.
+// 1 and 2 are the 2-D plastic pair. (The 3-D triple bands when a surface uses only two of it: 35a - b = 27.9999)
 static float QJ = .004f; // jitter that breaks up the lattice; set per form to about its point spacing
-static inline float qr(uint32_t i, int k) { static const uint32_t A[4] = {4096u, 3518319156u, 2882110345u, 2360945575u}; if (!k) return (i + .5f) / N; float v = (i * A[k] + 0x5bd1e995u * k) * (1.f / 4294967296.f) + (rnd(i, 300 + k) - .5f) * 2 * QJ; return v - floorf(v); }
+static inline float qr(uint32_t i, int k) { static const uint32_t A[4] = {4096u, 3242174889u, 2447445414u, 224095320u}; if (!k) return (i + .5f) / N; float v = (i * A[k] + 0x5bd1e995u * k) * (1.f / 4294967296.f) + (rnd(i, 300 + k) - .5f) * 2 * QJ; return v - floorf(v); }
 static inline float gs(uint32_t i, uint32_t k) { float u = rnd(i, k) + 1e-7f, v = rnd(i, k + 977); return sqrtf(-2 * logf(u)) * cosf(TAU * v); }
 static inline float vh(int x, int y, int z) { return (hs(x * 73856093u ^ y * 19349663u ^ z * 83492791u) >> 8) * (1.f / 16777216.f); }
 static inline float vn(float x, float y, float z) { // value noise 0..1

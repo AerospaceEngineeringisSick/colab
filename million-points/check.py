@@ -24,11 +24,13 @@ say(d<=1,f'grey section, decoded from the finished file: largest chroma deviatio
 a,b=yuv(186.9)[0][0],yuv(195.9)[0][0]; m=np.ones((1080,1920),bool); m[500:660,540:1380]=False; say(abs(a-b)[m].mean()<1.0,f'stare picture holds still away from the dot: mean change {abs(a-b)[m].mean():.3f}/255 over 9 s')
 # "I never sent you one." Warm light over the sky before or after would make that a lie
 y0,u0,v0=yuv(190); say(u0[0][:300].mean()>150 and v0[0][:300].mean()<110,f'sky you stare at is blue (Cb {u0[0][:300].mean():.0f}, Cr {v0[0][:300].mean():.0f})')
-# README: no strobing. Counts light/dark swings of 10% or more in each 12-px block, per second (the WCAG 2.3.1 general-flash limit: 3 pairs, 2.8% of the picture)
+# README: no strobing. After WCAG 2.3.1 general flash: a patch flashes if it makes more than 3 light/dark pairs of 10% in a second, and flashing patches may not fill
+# a quarter of any 10-degree view (a third of the picture each way). Stricter than the rule, which only counts patches that flash in step with each other
 r=subprocess.run(['ffmpeg','-v','error','-i',F,'-vf','scale=160:90:flags=area','-pix_fmt','gray','-f','rawvideo','-'],capture_output=True,check=True).stdout
-L=np.clip((np.frombuffer(r,np.uint8).reshape(-1,14400).astype(np.float32)-16)/219,0,1)**2.2; lo=hi=L[0]; way=np.zeros(14400,int); swing=np.zeros(L.shape,np.int8)
+L=np.clip((np.frombuffer(r,np.uint8).reshape(-1,90,160).astype(np.float32)-16)/219,0,1)**2.2; lo=hi=L[0]; way=np.zeros((90,160),int); sw=np.zeros(L.shape,np.int8)
 for i,l in enumerate(L):
-    up=(way<=0)&(l-lo>=.1)&(lo<.8); dn=(way>=0)&(hi-l>=.1)&(l<.8); swing[i]=up|dn; way=np.where(up,1,np.where(dn,-1,way))
+    up=(way<=0)&(l-lo>=.1)&(lo<.8); dn=(way>=0)&(hi-l>=.1)&(l<.8); sw[i]=up|dn; way=np.where(up,1,np.where(dn,-1,way))
     lo=np.where(up|dn,l,np.minimum(lo,l)); hi=np.where(up|dn,l,np.maximum(hi,l))
-c=np.cumsum(np.vstack([np.zeros((1,14400),np.int32),swing]),0); w=c[30:]-c[:-30]; bad=(w>6).mean(1); say(bad.max()<.028,f'flashing: worst second has {bad.max()*100:.2f}% of the picture over the limit (at {bad.argmax()/30:.0f} s); limit 2.8%')
+c=np.pad(sw.cumsum(0,dtype=np.int32),((1,0),(0,0),(0,0))); c=np.pad(((c[30:]-c[:-30])>6).cumsum(1).cumsum(2),((0,0),(1,0),(1,0)))
+a=((c[:,30:,53:]-c[:,:-30,53:]-c[:,30:,:-53]+c[:,:-30,:-53])/1590).max((1,2)); say(a.max()<.25,f'flashing: fills at most {a.max()*100:.0f}% of any 10-degree view (at {a.argmax()/30:.0f} s); limit 25%')
 pr=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,width,height,nb_frames,duration','-of','csv=p=0',F],capture_output=True,text=True).stdout.split(); print('    ',pr); print('     size %.1f MB'%(os.path.getsize(F)/1e6)); say('7140' in pr[0],'7140 frames'); sys.exit(not ok)

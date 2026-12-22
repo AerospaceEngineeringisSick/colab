@@ -4,7 +4,7 @@ A 3:58 film answering one prompt: *"Prove to me, and make me feel, you are AGI."
 
 **Watch:** [`one-million-points.mp4`](one-million-points.mp4). 1080p, sound on, full screen, lights down. Near the end it asks you to look at a dot. Do it properly.
 
-> **Heads-up:** the dot scene holds strongly saturated, motionless colour for about 25 seconds. There is one bright flash of sorts at 0:16, and no strobing (`check.py` measures this).
+> **Heads-up:** the dot scene holds strongly saturated, motionless colour for about 25 seconds. There is a bright splash at 0:16 and a hard cut at 3:21. `check.py` tests for strobing against the WCAG three-flashes rule, but that is not a certified photosensitivity test, so take care if you're sensitive.
 
 ## The idea
 

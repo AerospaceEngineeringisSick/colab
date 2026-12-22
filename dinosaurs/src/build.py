@@ -184,7 +184,7 @@ def run(name, vox, tris):
     off = np.array([(V[:, 0].min()+V[:, 0].max())/2, 0, 0])
     os.makedirs(OUT, exist_ok=True)
     s, sf = simplify(V-off, F, min(tris, len(F)))
-    rep = {'scale': f"1:{job['scale']}", 'figure': report(s, sf)}
+    rep = {'scale': f"1:{job['scale']}", 'hip_x_mm': round(float(-off[0]), 2), 'figure': report(s, sf)}
     trimesh.Trimesh(s, sf, process=False).export(f'{OUT}/{name}_1-{job["scale"]}.stl')
     np.savez(f'/tmp/{name}_full.npz', V=(V-off).astype(np.float32), F=F.astype(np.int32), C=C.astype(np.float32))
     if job['label']:

@@ -1,0 +1,36 @@
+{
+ "scale": "1:30",
+ "hip_x_mm": -22.72,
+ "figure": {
+  "triangles": 979984,
+  "watertight": true,
+  "winding_ok": true,
+  "volume_cm3": 146.42,
+  "size_mm": [
+   285.7,
+   38.0,
+   97.7
+  ],
+  "centre_of_mass_mm": [
+   -41.1,
+   -0.2,
+   62.9
+  ]
+ },
+ "base": {
+  "triangles": 260000,
+  "watertight": true,
+  "winding_ok": true,
+  "volume_cm3": 39.37,
+  "size_mm": [
+   117.2,
+   64.4,
+   7.3
+  ],
+  "centre_of_mass_mm": [
+   -45.8,
+   -3.4,
+   2.9
+  ]
+ }
+}

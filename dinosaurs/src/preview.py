@@ -1,6 +1,6 @@
 import sys, numpy as np, bpy, math, os
 from mathutils import Vector
-def scene(V,F,path,view='side',col=None,res=(1600,900),frame=None,samples=24,ground=False):
+def scene(V,F,path,view='side',col=None,res=(1600,900),frame=None,samples=24,clear=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     me=bpy.data.meshes.new('m'); me.vertices.add(len(V)); me.vertices.foreach_set('co',V.astype(np.float32).ravel())
     n=len(F); me.loops.add(3*n); me.loops.foreach_set('vertex_index',F.astype(np.int32).ravel())
@@ -18,7 +18,7 @@ def scene(V,F,path,view='side',col=None,res=(1600,900),frame=None,samples=24,gro
     d=Vector(dirs[view]).normalized(); cam=bpy.data.cameras.new('c'); cam.type='ORTHO'; co=bpy.data.objects.new('c',cam); S.collection.objects.link(co)
     co.location=Vector(c)+d*sz.max()*4; co.rotation_euler=d.to_track_quat('Z','Y').to_euler(); cam.clip_end=sz.max()*20
     q=co.rotation_euler.to_matrix().inverted(); P=np.array([[x,y,z] for x in(lo[0],hi[0]) for y in(lo[1],hi[1]) for z in(lo[2],hi[2])])-c
-    p=np.array([q@Vector(x) for x in P]); w=np.ptp(p[:,0]); h=np.ptp(p[:,1]); cam.ortho_scale=1.06*max(w,h*res[0]/res[1]); S.camera=co
+    p=np.array([q@Vector(x) for x in P]); w=np.ptp(p[:,0]); h=np.ptp(p[:,1]); cam.ortho_scale=1.06*max(w,h*res[0]/res[1])*max(1,res[1]/res[0]); S.camera=co
     for loc,e,s in(((-.6,-1,1.2),3.4,.3),((.9,-.5,.4),1.1,1.),((.2,1,.8),1.6,.6)):
         l=bpy.data.lights.new('s','SUN'); l.energy=e; l.angle=s; lo_=bpy.data.objects.new('s',l); lv=Vector(loc)
         if view in('right',): lv.y*=-1
@@ -27,4 +27,6 @@ def scene(V,F,path,view='side',col=None,res=(1600,900),frame=None,samples=24,gro
     W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; W.node_tree.nodes['Background'].inputs[0].default_value=(.8,.84,.9,1); W.node_tree.nodes['Background'].inputs[1].default_value=.35
     S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=samples; S.cycles.use_denoising=True; S.cycles.max_bounces=3
     S.view_settings.view_transform='Standard'
-    S.render.resolution_x,S.render.resolution_y=res; S.render.filepath=path; S.render.image_settings.color_mode='RGBA'; bpy.ops.render.render(write_still=True)
+    S.render.resolution_x,S.render.resolution_y=res; S.render.filepath=path; S.render.image_settings.color_mode='RGBA'; S.render.film_transparent=clear; bpy.ops.render.render(write_still=True)
+    R=np.array(q); k=max(res)/cam.ortho_scale
+    return lambda X:np.c_[res[0]/2,res[1]/2]+((np.atleast_2d(X)-c)@R.T)[:,:2]*[k,-k]          # model mm -> image px

@@ -1,0 +1,20 @@
+{
+ "scale": "1:20",
+ "hip_x_mm": -23.89,
+ "figure": {
+  "triangles": 979996,
+  "watertight": true,
+  "winding_ok": true,
+  "volume_cm3": 74.07,
+  "size_mm": [
+   233.6,
+   30.5,
+   70.1
+  ],
+  "centre_of_mass_mm": [
+   -29.8,
+   0.0,
+   45.0
+  ]
+ }
+}

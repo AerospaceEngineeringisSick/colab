@@ -9,7 +9,7 @@
 #endif
 #endif
 #include <memory>
-struct Shot { const char *name; Form *f; double t0, in0, in1; float turb, stag, swirl; bool ready = false; };
+struct Shot { const char *name; Form *f; double t0, in0, in1; float turb, stag, swirl; bool ready = false; float dim = 0; };
 static std::vector<Shot> S;
 static void timeline() {
   S.push_back({"prompt", new Prompt, 0, -1, 0, 0, 0, 0});
@@ -20,7 +20,7 @@ static void timeline() {
   S.push_back({"rocket", new Rocket, T_IGNITE, T_ROCKET - .4, T_ROCKET + 1.6, .4f, .7f, 0});
   S.push_back({"dna", new Dna, T_DNA, T_DNA - .5, T_DNA + .5, .35f, .4f, 0});
   S.push_back({"tree", new Tree, T_TREE, T_TREE - .5, T_TREE + .5, .3f, .4f, 0});
-  S.push_back({"wings", new Wings, T_WINGS, T_WINGS - .5, T_WINGS + .5, .3f, .4f, 0});
+  S.push_back({"wings", new Wings, T_WINGS, T_WINGS - .5, T_WINGS + .5, .3f, .4f, 0, false, .6f});
   S.push_back({"scripts", new Scripts, T_SCRIPTS, T_SCRIPTS - .2, T_SCRIPTS + 2.0, .5f, .7f, 0});
 #ifdef F3
   S.push_back({"proof", new Proof, T_PROOF, T_PROOF - .2, T_PROOF + 2.4, .35f, .9f, 0});
@@ -64,7 +64,7 @@ static void compose(double t, std::vector<Pt> &o, Cam &cam, float &expo) {
   if (t >= s.in1 || j == 0) { s.f->eval(tb, o.data()); cam = cb; expo = eb; return; }
   Shot &p = ready(j - 1); float ta = t - p.t0; p.f->eval(ta, a.data()); s.f->eval(tb, b.data()); float m = clamp((t - s.in0) / (s.in1 - s.in0)); float mc = ss5(m); Cam ca = p.f->cam(ta);
   cam.pos = mix(ca.pos, cb.pos, mc); cam.tgt = mix(ca.tgt, cb.tgt, mc); cam.fov = mix(ca.fov, cb.fov, mc); cam.focus = mix(ca.focus, cb.focus, mc); cam.ap = mix(ca.ap, cb.ap, mc); cam.roll = mix(ca.roll, cb.roll, mc); expo = mix(p.f->expo(ta), eb, mc);
-  for (int i = 0; i < N; i++) { float d = .55f * (i / (float)N) + .45f * rnd(i, 60); float q = ss5(m * (1 + s.stag) - s.stag * d); V P = mix(a[i].p, b[i].p, q); float h = 4 * q * (1 - q); if (h > 0) { P = P + flow(P * .8f, t * 1.3f) * (h * s.turb); if (s.swirl != 0) P = rotY(P, s.swirl * h); } Pt &r = o[i]; r.p = P; r.r = mix(a[i].r, b[i].r, q); r.g = mix(a[i].g, b[i].g, q); r.b = mix(a[i].b, b[i].b, q); r.s = mix(a[i].s, b[i].s, q); r.k = q < .5f ? a[i].k * clamp(1 - q * 14) : b[i].k * clamp(1 - (1 - q) * 14); } }
+  for (int i = 0; i < N; i++) { float d = .55f * (i / (float)N) + .45f * rnd(i, 60); float q = ss5(m * (1 + s.stag) - s.stag * d); V P = mix(a[i].p, b[i].p, q); float h = 4 * q * (1 - q); if (h > 0) { P = P + flow(P * .8f, t * 1.3f) * (h * s.turb); if (s.swirl != 0) P = rotY(P, s.swirl * h); } Pt &r = o[i]; r.p = P; float dm = 1 - s.dim * h; r.r = mix(a[i].r, b[i].r, q) * dm; r.g = mix(a[i].g, b[i].g, q) * dm; r.b = mix(a[i].b, b[i].b, q) * dm; r.s = mix(a[i].s, b[i].s, q); r.k = q < .5f ? a[i].k * clamp(1 - q * 14) : b[i].k * clamp(1 - (1 - q) * 14); } }
 struct CS { const Capt *c = nullptr, *from = nullptr; float t = 0; bool out = false; };
 static CS capAt(int ch, double t) { CS r; const Capt *prev = nullptr; for (auto &c : C) if (c.ch == ch) { if (t >= c.t0 && t < c.t1) { r.c = &c; r.t = t - c.t0; if (prev && c.t0 - prev->t1 < .35f) r.from = prev; return r; } if (t >= c.t1 && t < c.t1 + .7f) { r.c = &c; r.t = t - c.t1; r.out = true; } prev = &c; if (t < c.t0) break; } return r; }
 static void frame(double t, float shutter) {

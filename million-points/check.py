@@ -21,9 +21,12 @@ d=0
 for t in np.arange(T['GREY']+.1,T['COLLAPSE']-.1,.9): _,u,v=yuv(t); d=max(d,abs(u-128).max(),abs(v-128).max())
 say(d<=1,f'grey section, decoded from the finished file: largest chroma deviation {d}/128')
 # the picture you stare at is still, and the change is a single cut
-a,b=yuv(186.9)[0][0],yuv(195.9)[0][0]; m=np.ones((1080,1920),bool); m[500:660,540:1380]=False; say(abs(a-b)[m].mean()<1.0,f'stare picture holds still away from the dot: mean change {abs(a-b)[m].mean():.3f}/255 over 9 s')
+a,b=yuv(T['GREY']-14)[0][0],yuv(T['GREY']-5)[0][0]; m=np.ones((1080,1920),bool); m[500:660,540:1380]=False; say(abs(a-b)[m].mean()<1.0,f'stare picture holds still away from the dot: mean change {abs(a-b)[m].mean():.3f}/255 over 9 s')
+# every line stays readable: .75 s to assemble, then .5 s plus .4 s a word (150 words a minute) fully formed
+C=[l.rstrip('\n').split('|') for l in open(here+'/src/captions.txt',encoding='utf8') if l[0]!='#' and l.strip()]
+slow=min((float(c[2])-float(c[1])-.75-.5-.4*len(c[-1].replace('\\n',' ').split()),c[-1]) for c in C if c[0] not in('dot','three','two','one')); say(slow[0]>-.02,f'every caption can be read; tightest has {slow[0]:.2f} s spare: {slow[1]}')
 # "I never sent you one." Warm light over the sky before or after would make that a lie
-y0,u0,v0=yuv(190); say(u0[0][:300].mean()>150 and v0[0][:300].mean()<110,f'sky you stare at is blue (Cb {u0[0][:300].mean():.0f}, Cr {v0[0][:300].mean():.0f})')
+y0,u0,v0=yuv(T['GREY']-12); say(u0[0][:300].mean()>150 and v0[0][:300].mean()<110,f'sky you stare at is blue (Cb {u0[0][:300].mean():.0f}, Cr {v0[0][:300].mean():.0f})')
 # README: no strobing. After WCAG 2.3.1 general flash: no region a quarter the size of a 10-degree view may make more than 3 light/dark pairs of 10% in any second.
 # Brightness is averaged over each region first, so things moving through it don't count but the region pulsing does. Not a certified photosensitivity test
 r=subprocess.run(['ffmpeg','-v','error','-i',F,'-vf','scale=160:90:flags=area','-pix_fmt','gray','-f','rawvideo','-'],capture_output=True,check=True).stdout
@@ -35,4 +38,4 @@ for h,w in ((15,26),(20,20),(30,13),(10,40)):
         lo=np.where(up|dn,l,np.minimum(lo,l)); hi=np.where(up|dn,l,np.maximum(hi,l))
     c=np.pad(sw.cumsum(0),((1,0),(0,0),(0,0))); n=(c[30:]-c[:-30]).max((1,2)); worst=max(worst,(n.max(),n.argmax()/30))
 say(worst[0]<=6,f'flashing: no region swings more than {worst[0]} times in a second (at {worst[1]:.0f} s); limit 6')
-pr=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,width,height,nb_frames,duration','-of','csv=p=0',F],capture_output=True,text=True).stdout.split(); print('    ',pr); print('     size %.1f MB'%(os.path.getsize(F)/1e6)); say('7140' in pr[0],'7140 frames'); sys.exit(not ok)
+pr=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,width,height,nb_frames,duration','-of','csv=p=0',F],capture_output=True,text=True).stdout.split(); print('    ',pr); print('     size %.1f MB'%(os.path.getsize(F)/1e6)); n=str(round(T['END']*30)); say(n in pr[0],n+' frames'); sys.exit(not ok)

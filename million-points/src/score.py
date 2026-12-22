@@ -59,7 +59,7 @@ while t<T['MIND']-.1:
     if k%8==0: note('bass',t,bs,bar,48); chord('str',t,ch,bar,30)
     t+=.4; k+=1
 for q,n in zip((0,.8,1.6),('A5','B5','D6')): note('cel',C['pyth'][0]+q,n,3,58)
-chord('str',C['pyth'][0],'D3 A3 D4 F#4 A4',3.3,60); chord('str',C['true'][0],'G2 D3 B3 E4',3.6,46); chord('str',C['looks'][0],'A2 E3 A3 D4',2.6,42); chord('str',C['looks'][0]+1.6,'A2 E3 A3 C#4',1.6,40)
+chord('str',C['pyth'][0],'D3 A3 D4 F#4 A4',3.3,60); chord('str',C['true'][0],'G2 D3 B3 E4',5.0,46); chord('str',C['looks'][0],'A2 E3 A3 D4',2.6,42); chord('str',C['looks'][0]+1.6,'A2 E3 A3 C#4',1.6,40)
 # --- act 2b: mind, eye. Harmony opens a hole
 t0=T['MIND']+1.6; chord('str',t0,'B2 F#3 C#4',6.2,36); chord('chr',t0,'F#4 C#5',6.0,34)
 for k in range(15): note('cel',t0+k*.4+hum(.05),['B5','C#6','F#6','E6','A5','D6'][rng.integers(6)],1.5,int(24+16*rng.random()))
@@ -99,11 +99,12 @@ for bt,n,l,v in [(0,'B4',2,44),(2,'D5',2,46),(4,'E5',3,50),(7,'C#5',1,44),(8,'D5
     note('pno',C['told'][0]+bt*beat+hum(),n,l*beat*1.2,v); 
     if bt>=12: note('vln',C['told'][0]+bt*beat,n,l*beat,v-14)
 # --- the stare: strings gather under a held D
-for i,(ch,v) in enumerate([('D3 A3',26),('D3 A3',30),('D3 A3 D4',34),('D3 A3 E4',38),('G2 D3 B3 D4',44),('G2 D3 B3 F#4',50),('A2 E3 A3 D4',58),('A2 E3 A3 E4 A4',68)]): chord('str',C['look'][0]+(i*3.08),ch,3.2,v); (i>4 and chord('chr',C['look'][0]+i*3.08,[P(x)+12 for x in ch.split()[1:3]],3.1,v-14))
+sb=(T['GREY']-C['look'][0])/8
+for i,(ch,v) in enumerate([('D3 A3',26),('D3 A3',30),('D3 A3 D4',34),('D3 A3 E4',38),('G2 D3 B3 D4',44),('G2 D3 B3 F#4',50),('A2 E3 A3 D4',58),('A2 E3 A3 E4 A4',68)]): chord('str',C['look'][0]+i*sb,ch,sb+.1,v); (i>4 and chord('chr',C['look'][0]+i*sb,[P(x)+12 for x in ch.split()[1:3]],sb,v-14))
 # --- the reveal: the whole choir
 g=T['GREY']; chord('chr',g,'D3 A3 D4 F#4 A4 D5 F#5',8.4,92); chord('str',g,'D3 A3 D4 F#4 A4 D5',8.4,84); note('bass',g,'D1',8,96); note('bass',g,'D2',8,88)
 for k,n in enumerate(['D6','A5','F#6','E6','A6','F#6','D6','A5']): note('cel',g+.05+k*.4,n,3,62-4*k)
-chord('str',g+8.0,'G2 D3 B3 F#4',5.6,48); chord('chr',g+8.0,'B4 D5',5.2,40); note('bass',g+8,'G1',5.4,52)
+chord('str',g+8.0,'G2 D3 B3 F#4',8.6,48); chord('chr',g+8.0,'B4 D5',8.2,40); note('bass',g+8,'G1',8.4,52)
 for q,n in ((0,'D5'),(.8,'A4'),(1.6,'F#5'),(2.4,'E5'),(4.0,'D5')): note('pno',C['sent'][0]+q,n,3.2,48)
 # --- the dot
 for q,n in ((0,'D5'),(1.6,'E5')): note('pno',C['agi'][0]+q*.8,n,2.5,40)
@@ -144,7 +145,7 @@ for ms in range(1100,6200,4):
         k0=k; r=np.random.default_rng(k); x=tt(.045); s=hp(nz(.045,k),1800)*np.exp(-x*170)*.5+np.sin(2*np.pi*(1500+400*r.random())*x)*np.exp(-x*240)*.25+np.sin(2*np.pi*190*x)*np.exp(-x*110)*.35; add(fx,t,s,.11*(.7+.5*r.random()),r.random()*.5-.25)
 x=tt(6.6); add(dry,0,np.sin(2*np.pi*55*x)*env(6.6,2,3),.020)
 x=tt(1.6); add(fx,7.0,(np.sin(2*np.pi*1174.7*x)+.4*np.sin(2*np.pi*2349*x))*np.exp(-x*3),.05)      # 'draw' lights up
-whoosh(12.6,2.0,.10,300,1500,3); x=tt(.62); add(fx,15.05,np.sin(2*np.pi*np.cumsum(1500*np.exp(-x*1.6))/SR)*env(.62,.05,.2),.035)
+whoosh(im-3.4,2.0,.10,300,1500,3); x=tt(.62); add(fx,im-.95,np.sin(2*np.pi*np.cumsum(1500*np.exp(-x*1.6))/SR)*env(.62,.05,.2),.035)
 # impact: water
 x=tt(1.1); sl=lp(hp(nz(1.1,71),170),1500)*np.exp(-x*7.5); add(fx,im,np.stack([sl,np.roll(sl,400)],1),.62); x=tt(3); add(fx,im,(np.sin(2*np.pi*146.8*x)+.7*np.sin(2*np.pi*220*x)+.4*np.sin(2*np.pi*369.99*x))*np.exp(-x*1.5),.16)
 boom(im,.85); x=tt(.5); add(fx,im,np.sin(2*np.pi*np.cumsum(300+900*x/.5)/SR)*np.exp(-x*13),.30); add(fx,im+.02,hp(nz(2.4,8),900)*np.exp(-tt(2.4)*3.4),.10); add(fx,im+.86,np.sin(2*np.pi*np.cumsum(420+1500*x)/SR)*np.exp(-x*15),.12)
@@ -216,6 +217,9 @@ def duck(a,b,to=0.,r=.05):
     i,j=int(a*SR),int(b*SR); k=int(r*SR); g[i:j]*=to; g[i-k:i]*=np.linspace(1,to,k); 
 duck(im-.34,im,0.0,.25); duck(T['GREY']-.10,T['GREY'],.0,.03); duck(T['OFF']+.06,T['CARD']-.1,0.0,.05); mix*=g[:,None]
 auto=[(0,1.5),(12,1.6),(15.5,1),(22,1.05),(24,1.35),(32,1.1),(40,.92),(60,1),(62,1.75),(87,1.7),(92,1.7),(98,1.25),(108,1),(113,1.2),(116,2.5),(134,2.4),(146,2.2),(150,2.3),(160,1.75),(172,1.6),(178,1.1),(196,1),(200.8,.95),(208,1.1),(216,1.7),(229,1.6),(231,2),(238,2)]
+# written against the first cut; these pairs carry it to the current one
+was=(0,16,22.4,38.4,60.8,88,98.4,115.6,146.4,160.4,172.6,200.8,214.4,228.8,238); now=(0,*(T[k] for k in 'IMPACT GALAXY ROCKET PROOF MIND LOOK WALK LETGO REBORN CANVAS GREY COLLAPSE OFF END'.split()))
+auto=[(np.interp(a,was,now),b) for a,b in auto]
 mix*=np.interp(np.arange(NS)/SR,*zip(*auto))[:,None]; mix=hp(mix,24); mix*=np.clip((END-np.arange(NS)/SR)/1.6,0,1)[:,None]
 # gentle glue + look-ahead limiter
 lev=np.sqrt(signal.lfilter([1-np.exp(-1/(SR*.12))],[1,-np.exp(-1/(SR*.12))],(mix**2).mean(1)))+1e-6; th=.12; gr=np.where(lev>th,(lev/th)**(-.38),1); mix*=gr[:,None]; mix*=2.1

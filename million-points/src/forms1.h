@@ -10,7 +10,7 @@ struct Prompt : Form {
     float x = clamp((t - 1.1f) / 5.0f); return x * 106.5f + 1.3f * sinf(x * 41) * sinf(x * PI) ; }
   void curs(float k, float &cx, float &cy) { if (k < 56) { cx = k; cy = 0; } else { cx = std::max(0.f, k - 62); cy = 1; } cx = x0 + floorf(cx) * adv + 3; cy = 470 + cy * 71.4f + 22; }
   void eval(float t, Pt *o) override {
-    float k = typed(t), cx, cy; curs(k, cx, cy); float e = area / N * 1.5f, dim = ss(7.0f, 7.8f, t), drip = ss(11.9f, 13.4f, t);
+    float k = typed(t), cx, cy; curs(k, cx, cy); float e = area / N * 1.5f, dim = ss(7.0f, 7.8f, t), drip = ss(float(T_IMPACT) - 4.1f, float(T_IMPACT) - 2.6f, t);
     float blink = (t < 1.1f || t > 6.2f) ? (fmodf(t, 1.0f) < .55f ? 1 : 0.0f) : 1; float left = clamp(1 - k / 104) ; 
     for (int i = 0; i < N; i++) { At &a = at[i]; float X, Y, r, g, b; float on = clamp((k - a.w) * 1.2f);
       if (on < 1) { float ux = rnd(a.t, 1), uy = rnd(a.t, 2); X = mix(cx + ux * 15, a.u, on * on); Y = mix(cy - 17 + uy * 34, a.v, on * on); float c = mix(.22f * blink / std::max(left, .05f), 1.f, on); r = .75f * c; g = .86f * c; b = 1.0f * c; }

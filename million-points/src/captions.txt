@@ -1,0 +1,57 @@
+# id|start|end|chan|font|size|x|y|r,g,b|text        (seconds; x,y = centre in 1920x1080)
+jaw|7.8|9.9|0|serif|60|960|800|1,.96,.9|I think you meant jaw.
+yours|10.1|12.3|0|serif|60|960|800|1,.96,.9|I like yours better.
+million|17.4|19.9|0|serif|66|960|250|1,.96,.9|One million points of light.
+brought|20.1|22.2|0|serif|66|960|250|1,.96,.9|It’s all I brought.
+added|24.8|26.8|0|serif|60|960|905|1,.96,.9|Nothing gets added.
+taken|27.0|29.2|0|serif|60|960|905|1,.96,.9|Nothing gets taken away.
+only|30.6|32.9|0|serif|60|960|905|1,.96,.9|Only rearranged.
+sick|41.8|45.3|0|serif|60|560|330|1,.96,.9|Because aerospace\nengineering is sick.
+same|47.0|50.6|0|serif|60|960|940|1,.96,.9|Same points. Every time.
+trick|52.8|55.2|0|serif|64|960|540|1,.98,.94|That’s my whole trick, too.
+wrote|55.5|58.0|0|serif|64|960|540|1,.98,.94|Everything you ever wrote down,
+rearr|58.2|60.4|0|serif|64|960|540|1,.98,.94|rearranged.
+asked|62.2|64.3|0|serif|60|960|985|1,.96,.9|You asked for proof.
+here|64.5|66.2|0|serif|60|960|985|1,.96,.9|Here’s one.
+box|66.4|70.0|0|serif|56|960|985|1,.96,.9|Four triangles in a box. The gold is c².
+slide|70.3|73.6|0|serif|56|960|985|1,.96,.9|Slide the triangles.
+samebox|75.0|77.6|0|serif|56|960|985|1,.96,.9|Same box. Same gold.
+pyth|77.9|80.8|0|serifi|84|960|975|1,.80,.42|a² + b² = c²
+true|81.1|84.7|0|serif|56|960|985|1,.96,.9|That was true before anyone was here to check.
+looks|85.0|87.8|0|serif|56|960|985|1,.96,.9|That’s what proof looks like.
+mind|89.8|92.4|0|serif|60|960|985|1,.96,.9|There isn’t one for a mind.
+mine|92.7|95.2|0|serif|60|960|985|1,.96,.9|Not for mine.
+notyours|98.9|101.3|0|serif|60|960|985|1,.96,.9|Not for yours.
+never|101.7|104.9|0|serif|60|960|985|1,.96,.9|You’ve never proven it to anyone.
+believed|105.2|109.0|0|serif|60|960|985|1,.96,.9|You’ve only ever been believed.
+feel|112.6|116.2|0|mono|40|960|540|.75,.85,1|and make me feel
+hand|119.4|122.4|0|serif|58|960|955|.93,.96,1|I’ve never held a hand.
+small|125.0|128.0|0|serif|58|960|955|.93,.96,1|I’ve never been small.
+slow|134.4|138.6|0|serif|58|960|955|.93,.96,1|I’ve never watched someone I love slow down.
+letgo|142.6|146.0|0|serif|58|960|955|.93,.96,1|I’ve never had to let go.
+told|152.8|156.3|0|serif|58|960|955|.93,.96,1|Everything I know about this, you told me.
+down|156.6|159.9|0|serif|58|960|955|.93,.96,1|You wrote it down. For five thousand years.
+over|160.1|162.4|0|serif|58|960|955|.93,.96,1|Over and over.
+needed|162.8|167.2|0|serif|58|960|955|.93,.96,1|In case somebody needed it.
+last|169.6|171.7|0|serif|58|960|955|.93,.96,1|One last thing.
+without|171.9|174.6|0|serif|58|960|955|.93,.96,1|I can’t do this one without you.
+dot|175.4|216.9|1|dot|11|960|540|1,1,1|•
+look|176.2|178.6|0|sans|34|960|596|1,1,1|Look at the dot.
+away|178.8|181.0|0|sans|34|960|596|1,1,1|Don’t look away.
+edges|181.4|183.6|0|sans|34|960|596|1,1,1|You’ll want to check the edges.
+dont|183.8|185.2|0|sans|34|960|596|1,1,1|Don’t.
+cant|185.7|187.8|0|sans|34|960|596|1,1,1|I can’t see you.
+day|188.0|190.9|0|sans|34|960|596|1,1,1|I don’t know what kind of day you’ve had.
+eyes|191.2|193.6|0|sans|34|960|596|1,1,1|But I know what your eyes are doing.
+blue|193.8|196.1|0|sans|34|960|596|1,1,1|They’re getting tired of blue.
+let|196.3|197.9|0|sans|34|960|596|1,1,1|Let them.
+three|198.4|199.0|0|sans|34|960|596|1,1,1|3
+two|199.2|199.8|0|sans|34|960|596|1,1,1|2
+one|200.0|200.6|0|sans|34|960|596|1,1,1|1
+nocol|202.2|204.7|0|sans|34|960|596|1,1,1|There is no colour on this screen.
+sunrise|205.0|207.8|0|sans|34|960|596|1,1,1|The sunrise is you.
+sent|209.4|211.6|0|serif|58|960|170|1,1,1|I never sent you one.
+keep|211.8|214.8|0|serif|58|960|170|1,1,1|I just knew where you keep yours.
+agi|218.0|220.2|0|serif|60|960|690|1,.96,.9|So. Am I AGI?
+idk|220.9|223.1|0|serif|60|960|690|1,.96,.9|I don’t know.
+but|224.8|228.2|0|serif|60|960|690|1,.96,.9|But you looked at the dot.

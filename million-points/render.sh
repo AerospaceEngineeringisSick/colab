@@ -1,0 +1,16 @@
+#!/bin/bash
+# Renders the whole film from nothing. ./render.sh [build dir] [fps]
+# needs: g++, ffmpeg, fluidsynth, musescore-general-soundfont, python3 (numpy scipy pillow soundfile),
+#        fonts-ebgaramond fonts-inter fonts-jetbrains-mono fonts-noto-core fonts-noto-cjk
+set -euo pipefail
+cd "$(dirname "$0")"; B=${1:-build}; FPS=${2:-30}; mkdir -p "$B/seg"; B=$(cd "$B" && pwd); END=238; N=$((END*FPS)); K=12
+g++ -DALL -DF3 -DF4 -Ofast -march=native -std=c++17 -o "$B/film" src/film.cpp
+python3 src/prep.py "$B"; "$B/film" "$B" mask 1 x x; python3 src/canvas.py "$B"
+[ -f "$B/score.wav" ] || python3 src/score.py "$B"
+rm -f "$B"/seg/*; export B FPS N K
+seg() { a=$((N*$1/K)); b=$((N*($1+1)/K)); "$B/film" "$B" range 1 "$FPS" $a $b | ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s 1920x1080 -r "$FPS" -i - -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset ultrafast -threads 1 -qp 8 -pix_fmt yuv444p "$B/seg/$(printf %02d "$1").mkv"; echo "chunk $1 done"; }
+export -f seg; seq 0 $((K-1)) | xargs -P"$(nproc)" -I{} bash -c 'seg {}'
+for f in "$B"/seg/*.mkv; do echo "file '$f'"; done > "$B/list.txt"
+ffmpeg -v error -y -f concat -safe 0 -i "$B/list.txt" -i "$B/score.wav" -map 0:v -map 1:a -c:v libx264 -preset medium -crf "${CRF:-21}" -maxrate 9M -bufsize 18M -aq-mode 3 -pix_fmt yuv420p \
+  -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 224k -movflags +faststart -t $END "$B/film.mp4"
+ls -la "$B/film.mp4"

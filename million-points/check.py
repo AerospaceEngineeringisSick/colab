@@ -1,0 +1,34 @@
+"""Checks what the film says about itself. python3 check.py BUILD FILM.mp4"""
+import sys, subprocess, re, os, numpy as np
+B,F=sys.argv[1:3]; here=os.path.dirname(os.path.abspath(__file__)); ok=True
+T={k:float(v) for k,v in re.findall(r'#define T_(\w+) ([\d.]+)',open(here+'/src/shots.h').read())}
+def say(p,m): global ok; ok&=bool(p); print('PASS' if p else 'FAIL',m)
+def yuv(t,n=1):
+    r=subprocess.run(['ffmpeg','-v','error','-ss',str(t),'-i',F,'-frames:v',str(n),'-pix_fmt','yuv420p','-f','rawvideo','-'],capture_output=True,check=True).stdout
+    a=np.frombuffer(r,np.uint8).reshape(-1,1080*3//2,1920).astype(int); return a[:,:1080],a[:,1080:1350].reshape(-1,540,960),a[:,1350:].reshape(-1,540,960)
+# "One million points of light. None added. None removed."
+N=1<<20; src=open(here+'/src/core.h').read(); say('N = 1 << 20' in src and N==1048576,'one array of 1,048,576 points')
+for f,w in (('prompt.bin',4),('end.bin',2),('scripts.bin',4),('canvas.bin',4)): say(os.path.getsize(f'{B}/{f}')==N*w*4,f'{f}: a target for every point, no more')
+# "Same box. Same gold." Rigid pieces, one destination each, landing exactly on a^2 + b^2
+r=np.random.default_rng(0); p=r.random((400000,2))*7; x,y=p.T; tri=lambda u,v:u/3+v/4<1
+g=p[~(tri(x,y)|tri(7-x,7-y)|tri(y,7-x)|tri(7-y,x))]; hits=np.zeros(len(g),int); inA=np.zeros(len(g),bool)
+for i in range(-3,4):
+    for j in range(-3,4):
+        u=g[:,0]-3+4*i-3*j; v=g[:,1]+3*i+4*j; b=(u>=0)&(u<4)&(v>=0)&(v<4); a=(u>=4)&(u<7)&(v>=0)&(v<3); hits+=a|b; inA|=a
+say((hits==1).all(),f'every gold point has exactly one destination ({len(g):,} tried)'); say(abs(inA.mean()-9/25)<.004,f'share landing in a^2 is {inA.mean():.4f} (9/25 = 0.36)')
+# "There is no colour on this screen."
+d=0
+for t in np.arange(T['GREY']+.1,T['COLLAPSE']-.1,.9): _,u,v=yuv(t); d=max(d,abs(u-128).max(),abs(v-128).max())
+say(d<=1,f'grey section, decoded from the finished file: largest chroma deviation {d}/128')
+# the picture you stare at is still, and the change is a single cut
+a,b=yuv(186.9)[0][0],yuv(195.9)[0][0]; m=np.ones((1080,1920),bool); m[500:660,540:1380]=False; say(abs(a-b)[m].mean()<1.0,f'stare picture holds still away from the dot: mean change {abs(a-b)[m].mean():.3f}/255 over 9 s')
+# "I never sent you one." Warm light over the sky before or after would make that a lie
+y0,u0,v0=yuv(190); say(u0[0][:300].mean()>150 and v0[0][:300].mean()<110,f'sky you stare at is blue (Cb {u0[0][:300].mean():.0f}, Cr {v0[0][:300].mean():.0f})')
+# README: no strobing. Counts light/dark swings of 10% or more in each 12-px block, per second (the WCAG 2.3.1 general-flash limit: 3 pairs, 2.8% of the picture)
+r=subprocess.run(['ffmpeg','-v','error','-i',F,'-vf','scale=160:90:flags=area','-pix_fmt','gray','-f','rawvideo','-'],capture_output=True,check=True).stdout
+L=np.clip((np.frombuffer(r,np.uint8).reshape(-1,14400).astype(np.float32)-16)/219,0,1)**2.2; lo=hi=L[0]; way=np.zeros(14400,int); swing=np.zeros(L.shape,np.int8)
+for i,l in enumerate(L):
+    up=(way<=0)&(l-lo>=.1)&(lo<.8); dn=(way>=0)&(hi-l>=.1)&(l<.8); swing[i]=up|dn; way=np.where(up,1,np.where(dn,-1,way))
+    lo=np.where(up|dn,l,np.minimum(lo,l)); hi=np.where(up|dn,l,np.maximum(hi,l))
+c=np.cumsum(np.vstack([np.zeros((1,14400),np.int32),swing]),0); w=c[30:]-c[:-30]; bad=(w>6).mean(1); say(bad.max()<.028,f'flashing: worst second has {bad.max()*100:.2f}% of the picture over the limit (at {bad.argmax()/30:.0f} s); limit 2.8%')
+pr=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,width,height,nb_frames,duration','-of','csv=p=0',F],capture_output=True,text=True).stdout.split(); print('    ',pr); print('     size %.1f MB'%(os.path.getsize(F)/1e6)); say('7140' in pr[0],'7140 frames'); sys.exit(not ok)

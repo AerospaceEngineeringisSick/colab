@@ -1,7 +1,7 @@
 # id|start|end|chan|font|size|x|y|r,g,b|text        (seconds; x,y = centre in 1920x1080)
-jaw|7.8|11.0|0|serif|60|960|800|1,.96,.9|I think you meant jaw.
+jaw|7.8|11.05|0|serif|60|960|800|1,.96,.9|I think you meant jaw.
 yours|11.2|14.1|0|serif|60|960|800|1,.96,.9|I like yours better.
-million|19.0|22.2|0|serif|66|960|250|1,.96,.9|One million points of light.
+million|19.0|22.25|0|serif|66|960|250|1,.96,.9|One million points of light.
 brought|22.4|25.3|0|serif|66|960|250|1,.96,.9|It’s all I brought.
 added|28.0|30.6|0|serif|60|960|905|1,.96,.9|Nothing gets added.
 taken|30.8|33.8|0|serif|60|960|905|1,.96,.9|Nothing gets taken away.
@@ -18,7 +18,7 @@ slide|80.2|83.4|0|serif|56|960|985|1,.96,.9|Slide the triangles.
 samebox|84.0|87.0|0|serif|56|960|985|1,.96,.9|Same box. Same gold.
 pyth|87.3|90.6|0|serifi|84|960|975|1,.80,.42|a² + b² = c²
 true|90.8|95.8|0|serif|56|960|985|1,.96,.9|That was true before anyone was here to check.
-looks|96.0|99.2|0|serif|56|960|985|1,.96,.9|That’s what proof looks like.
+looks|96.0|99.25|0|serif|56|960|985|1,.96,.9|That’s what proof looks like.
 mind|101.0|104.8|0|serif|60|960|985|1,.96,.9|There isn’t one for a mind.
 mine|105.0|107.8|0|serif|60|960|985|1,.96,.9|Not for mine.
 notyours|111.2|113.9|0|serif|60|960|985|1,.96,.9|Not for yours.
@@ -42,9 +42,9 @@ edges|196.8|200.5|0|sans|34|960|596|1,1,1|You’ll want to check the edges.
 dont|200.7|202.6|0|sans|34|960|596|1,1,1|Don’t.
 cant|202.8|205.7|0|sans|34|960|596|1,1,1|I can’t see you.
 day|205.9|210.8|0|sans|34|960|596|1,1,1|I don’t know what kind of day you’ve had.
-eyes|211.0|215.5|0|sans|34|960|596|1,1,1|But I know what your eyes are doing.
-blue|215.7|218.9|0|sans|34|960|596|1,1,1|They’re getting tired of blue.
-let|219.1|221.0|0|sans|34|960|596|1,1,1|Let them.
+eyes|211.0|215.45|0|sans|34|960|596|1,1,1|But I know what your eyes are doing.
+blue|215.55|218.85|0|sans|34|960|596|1,1,1|They’re getting tired of blue.
+let|218.95|221.02|0|sans|34|960|596|1,1,1|Let them.
 three|221.2|221.95|0|sans|56|960|606|1,1,1|3
 two|222.0|222.75|0|sans|56|960|606|1,1,1|2
 one|222.8|223.5|0|sans|56|960|606|1,1,1|1

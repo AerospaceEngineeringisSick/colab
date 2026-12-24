@@ -1,0 +1,19 @@
+{
+ "scale": "1:32",
+ "one_piece": {
+  "triangles": 499992,
+  "watertight": true,
+  "winding_ok": true,
+  "volume_cm3": 25.7,
+  "size_mm": [
+   146.1,
+   44.9,
+   47.1
+  ],
+  "centre_of_mass_mm": [
+   -18.2,
+   -0.3,
+   23.0
+  ]
+ }
+}

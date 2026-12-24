@@ -12,9 +12,22 @@ Two research-based figures with bases. The outlines follow the supplied artwork,
 
 To show both at the same scale, print the Camptosaurus and its base at **66.7 %**. Its claws get very fine at that size.
 
-## Printing
+## Bambu A1: one-piece versions
 
-Units are millimetres and Z is up. All five meshes are watertight. **They have not been test printed or run through a slicer**, so check the preview first.
+Smaller, fused to the base, with deeper scales and thicker claws for a 0.4 mm nozzle.
+
+| File in `models/` | Scale | Size | Time | Filament |
+|---|---|---|---|---|
+| `hypacrosaurus_A1_one_piece_1-48.stl` | 1:48 | 179 x 48 x 64 mm | 2 h 48 min | 33 g |
+| `camptosaurus_A1_one_piece_1-32.stl` | 1:32 | 146 x 45 x 47 mm | 1 h 44 min | 18 g |
+
+Estimates from OrcaSlicer 2.3.1 with supports: 0.20 mm Standard @BBL A1, PLA Basic, 10 % infill, tree supports at a 25 degree threshold. Print base down. Not test printed.
+
+Rebuild with `python build.py hypacrosaurus --fdm --voxel 0.2 --tris 600000` (Camptosaurus: `--tris 500000`).
+
+## Printing the large two-part versions
+
+Units are millimetres and Z is up. All five meshes are watertight. **They have not been test printed or sliced**, so check the preview first.
 
 - **Resin is the better choice.** The scales are only 0.1 to 0.2 mm high. Use 0.03 to 0.05 mm layers.
 - Check your build plate. Hypacrosaurus is 286 mm long: tilt it, scale it down, or cut the tail in the slicer.

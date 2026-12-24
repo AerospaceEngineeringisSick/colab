@@ -14,6 +14,8 @@ JOBS = {
     'camptosaurus': dict(fn=animals.camptosaurus, skin=skin.camptosaurus, scale=20, label=('CAMPTOSAURUS DISPAR', 'JURASSIC · WYOMING · 1:20')),
     'camptosaurus_scaly': dict(fn=lambda: animals.camptosaurus(False), skin=skin.camptosaurus, scale=20, label=None)}
 
+FDM = {'hypacrosaurus': 48, 'camptosaurus': 32, 'camptosaurus_scaly': 32}
+
 
 def largest(V, F):
     t = trimesh.Trimesh(V, F, process=False)
@@ -26,7 +28,7 @@ def largest(V, F):
     return V[keep], new[F[keep[F[:, 0]]]], n
 
 
-def figure(job, vox, detail=True, crop=None, threads=4):
+def figure(job, vox, detail=True, crop=None, threads=4, fdm=False):
     mm = job['scale']/1000                       # one print-mm in life-size metres
     m = job['fn']()
     V, F = m.mesh(vox*mm, zmin=0, threads=threads, crop=crop)
@@ -38,22 +40,27 @@ def figure(job, vox, detail=True, crop=None, threads=4):
     m.F = F
     h, N, C = job['skin'](V, m, mm, detail)
     sole = V[:, 2] < .25*mm
+    if fdm:                                      # 0.4 mm nozzle: deeper scales, sturdier claws and fingers
+        h = h*1.4+.22*mm*np.clip(2-m.tagged('claw', V)/(.35*mm), 0, 1)
+        for k in ('foreL', 'foreR'):
+            if len(m.pose[k]) == 3:              # Camptosaurus' free hands
+                h += .18*mm*np.clip(2-np.linalg.norm(V-m.pose[k][2]-[-.05, 0, -.08], axis=1)/.085, 0, 1)
     V2 = V+N*(h*~sole)[:, None]
     V2[:, 2] = np.maximum(V2[:, 2], 0)
     return V2/mm, F, C, m
 
 
-def base(job, V, F, vox=.2):
+def base(job, V, F, vox=.2, fused=False):
     """oval forest-floor plinth: press-fit sockets under each foot, raised name"""
     from PIL import Image, ImageDraw, ImageFont
     import matplotlib
     font = os.path.join(os.path.dirname(matplotlib.__file__), 'mpl-data/fonts/ttf/DejaVuSans-Bold.ttf')
-    T, sink, clr = 6.0, 1.6, .18
+    T, sink, clr = (3.6, .5, 0) if fused else (6.0, 1.6, .18)
     feet = V[V[:, 2] < sink+.1]
     lo, hi = feet.min(0), feet.max(0)
     c = (lo+hi)/2
     ax = (hi[0]-lo[0])/2+15
-    front = lo[1]-16.0                           # room for lettering on the viewer (left) side
+    front = lo[1]-(12.0 if fused else 16.0)                           # room for lettering on the viewer (left) side
     y0, y1 = front, hi[1]+9
     cy, ay = (y0+y1)/2, (y1-y0)/2+3
     xs = np.arange(c[0]-ax-1, c[0]+ax+1, vox)
@@ -87,17 +94,21 @@ def base(job, V, F, vox=.2):
         occ[i[:, 0], i[:, 1]] = True
     occ = ndi.binary_fill_holes(ndi.binary_closing(occ, iterations=2))
     d = ndi.distance_transform_edt(~occ)*vox
-    H = np.where(d <= clr+vox*.5, T-sink, np.where(d < 2.2, np.minimum(H, T+.5*np.exp(-((d-1.1)/.6)**2)), H))
+    if fused:                                    # level ground right round each foot so no toe is buried
+        w = skin.ss(3.0, .8, d)
+        H = H*(1-w)+T*w
+    H = H if fused else np.where(d <= clr+vox*.5, T-sink, np.where(d < 2.2, np.minimum(H, T+.5*np.exp(-((d-1.1)/.6)**2)), H))
     # lettering
     S = 8
     big, small = job['label']
+    small = '' if fused else small               # too fine for a 0.4 mm nozzle
     im = Image.new('L', (int((xs[-1]-xs[0])*S), int((ys[-1]-ys[0])*S)))
     dr = ImageDraw.Draw(im)
     width = 2*ax*.80
     fs = 60
     fs = min(int(fs*width*S/dr.textlength(big, ImageFont.truetype(font, fs))), int(5.0*S))
     f1 = ImageFont.truetype(font, fs)
-    f2 = ImageFont.truetype(font, min(int(fs*.8), int(60*width*S/dr.textlength(small, ImageFont.truetype(font, 60)))))
+    f2 = ImageFont.truetype(font, min(int(fs*.8), int(60*width*S/max(1, dr.textlength(small, ImageFont.truetype(font, 60))))))
     ycap = lo[1]-5.6
     top = (ys[-1]-ycap)*S
     cx = im.width/2
@@ -197,12 +208,32 @@ def run(name, vox, tris):
     return rep
 
 
+def run_fdm(name, vox, tris):
+    """one solid piece, animal fused to its base, for a 0.4 mm nozzle"""
+    import manifold3d as mf
+    job = dict(JOBS[name], scale=FDM[name])
+    V, F, C, m = figure(job, vox, fdm=True)
+    off = np.array([(V[:, 0].min()+V[:, 0].max())/2, 0, 0])
+    bv, bf = base(job, V, F, fused=True)
+    solid = lambda v, f: mf.Manifold(mf.Mesh64(v.astype(np.float64), f.astype(np.uint64)))
+    A, B = solid(V-off+[0, 0, 3.6-.5], F), solid(bv-off, bf)
+    assert A.status() == B.status() == mf.Error.NoError, (A.status(), B.status())
+    g = (A+B).to_mesh64()
+    v, f = simplify(np.array(g.vert_properties)[:, :3], np.array(g.tri_verts).astype(np.int64), tris)
+    v, f, _ = largest(v, f)
+    rep = {'scale': f"1:{job['scale']}", 'one_piece': report(v, f)}
+    trimesh.Trimesh(v, f, process=False).export(f'{OUT}/{name}_A1_one_piece_1-{job["scale"]}.stl')
+    print(name, json.dumps(rep), flush=True)
+    return rep
+
+
 if __name__ == '__main__':
     a = argparse.ArgumentParser()
     a.add_argument('which', nargs='?', default='all')
     a.add_argument('--voxel', type=float, default=.25)
     a.add_argument('--tris', type=int, default=1600000)
+    a.add_argument('--fdm', action='store_true', help='one-piece version for a 0.4 mm nozzle printer')
     a = a.parse_args()
     for n in (JOBS if a.which == 'all' else [a.which]):
-        r = run(n, a.voxel, a.tris)
-        json.dump(r, open(f'{OUT}/{n}_report.json', 'w'), indent=1)
+        r = (run_fdm if a.fdm else run)(n, a.voxel, a.tris)
+        json.dump(r, open(f"{OUT}/{n}{'_A1' if a.fdm else ''}_report.json", 'w'), indent=1)

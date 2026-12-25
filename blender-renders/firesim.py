@@ -37,7 +37,7 @@ def simulate(out, frames, res, size, origin, t0, seed=3, slow=.5, fps=24):
                 d = np.sqrt(((P - p[:, None, None, None].astype('f4')) ** 2).sum(0)) / r; m = np.clip((1 + .28 * lump - d) * 4, 0, 1)
                 Fu = np.maximum(Fu, m * 1.25 * np.clip(.75 + .55 * grit, .05, 2)); T = np.maximum(T, m); U[2] += m * .75; U += m * kick * 2.6; q = (P - p[:, None, None, None].astype('f4')); U += m * q * 1.1
         if f >= t0:
-            burn = np.minimum(Fu, 2.1 * dt * (T > .10) * (.25 + Fu)); Fu -= burn; T += burn * 3.; Sm += burn * 2.2; T -= dt * (3.2 * T ** 3 + 1.7 * T); np.clip(T, 0, 1.8, T); Sm *= 1 - .035 * dt * 24 * .3
+            burn = np.minimum(Fu, 2.1 * dt * (T > .10) * (.25 + Fu)); Fu -= burn; T += burn * 3.; Sm += burn * 1.6; T -= dt * (2.4 * T ** 3 + .85 * T); np.clip(T, 0, 1.8, T); Sm *= 1 - .035 * dt * 24 * .3
             U[2] += dt * (10. * T - .35 * Sm)
             w = np.stack([np.gradient(U[2], h, axis=1) - np.gradient(U[1], h, axis=2), np.gradient(U[0], h, axis=2) - np.gradient(U[2], h, axis=0), np.gradient(U[1], h, axis=0) - np.gradient(U[0], h, axis=1)]); wm = np.sqrt((w ** 2).sum(0)); g = np.stack(np.gradient(wm, h)); g /= np.sqrt((g ** 2).sum(0)) + 1e-4
             act = np.clip(T + Sm, 0, 1); e = np.roll(eddies[f % 3], (f * 7 % res, f * 13 % res, f * 5), (1, 2, 3)); U += dt * 95. * e * np.clip(1.4 * T, 0, 1) * math.exp(-max(f - t0 - 10, 0) / 40); U += dt * 9. * h * np.cross(g, w, axis=0) * act

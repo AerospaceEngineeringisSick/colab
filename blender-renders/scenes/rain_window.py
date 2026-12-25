@@ -44,9 +44,9 @@ for p, w in zip(paths, wig):
         z -= rng.uniform(.018, .055)
 # --- the city, ~60-400 m out
 sv, sf = ico(2); cols = [((1, .50, .16), 15), ((1, .68, .36), 12), ((1, .10, .05), 14), ((.35, .62, 1), 11), ((.15, 1, .55), 9), ((1, .16, .42), 12)]
-M = [emission(f'c{i}', c, s) for i, (c, s) in enumerate(cols)]; B = [[] for _ in cols]
+M = [emission(f'c{i}', c, s * .55) for i, (c, s) in enumerate(cols)]; B = [[] for _ in cols]
 def light(x, y, z, r, k): B[k].append((sv * r + np.array([x, y, z]), sf))
-for i in range(150):
+for i in range(110):
     y = rng.uniform(700, 3000); x = rng.uniform(-.26, .26) * y; light(x, y, rng.uniform(-.085, .03) * y - rng.random() ** 3 * -.09 * y, y * rng.uniform(.0022, .0048), rng.choice(6, p=[.36, .26, .12, .13, .05, .08]))
 for i in range(16): y = 380 + i * 95; light(-.17 * 380 + i * 14, y, -.045 * y + 6, y * .0052, 0)       # street lamps receding
 for k, q in enumerate(B):
@@ -57,7 +57,7 @@ for i in range(9):                                                              
     red = i % 2; y = rng.uniform(420, 900); c = empty('car'); 
     for dx in (-7, 7): mesh_obj('l', sv * (3.0 if red else 3.6) + [dx, 0, 0], sf, M[2] if red else M[1], c)
     x0 = rng.uniform(-.2, .2) * y; v = (1 if red else -1) * rng.uniform(.5, 1.0); c.location = (x0 - v * 60, y, -.075 * y); c.keyframe_insert('location', frame=0); c.location = (x0 + v * 60, y, -.075 * y); c.keyframe_insert('location', frame=N); linear(c)
-cam = camera(90, 5.6, .1, (.02, 9000))
+cam = camera(90, 13, .1, (.02, 9000))
 for f in range(-1, N + 3):
     e = smooth(0, N, f); shoot(cam, f, (-.10 + .16 * e, -3.6 + .35 * e, -.05 + .02 * e), (-.02 + .05 * e, 0, -.01), (0, -.0, 0), .004)
 go(expo=.45, bounces=(8, 1, 2, 8))

@@ -10,7 +10,7 @@ No downloaded models or textures. A few scenes use the sky photos that ship with
 | `blast` | Fuel drums going up | custom combustion solver to OpenVDB, blackbody-style fire, ballistic debris |
 | `bauble` | Glass bauble on a snowy fir | subsurface snow, focus pull |
 | `neon` | Rainy back street at midnight | animated ripples, emissive neon |
-| `rain_window` | Drops sliding down a window | refraction, wake simulation |
+| `rain_window` | Drops sliding down a window | refraction, drops that leave wet trails |
 | `ocean` | Atlantic swell at sunset | ocean modifier, foam, camera that rides the swell |
 | `dunes` | Footprints across a desert | 3M-point terrain |
 | `dew` | Dew on grass at sunrise | translucency, shape-key wind |

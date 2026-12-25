@@ -15,7 +15,7 @@ def height(x, y):
         return amp * a * (.65 + .45 * vnoise(u, v, seed + 2, wl * 1.7))
     return ridge(120, 11, 17, .35, 130) + ridge(41, 21, 3.6, .10, 48) + .9 * vnoise(x, y, 31, 17) + 4 * vnoise(x, y, 32, 300)
 nx, ny = 1500, 2000
-yy = 1.2 * (1500 / 1.2) ** np.linspace(0, 1, ny); u = np.linspace(-1, 1, nx); Y = np.repeat(yy[:, None], nx, 1); X = u[None] * (Y * .62 + 2.0); Z = height(X, Y)
+yy = .9 * (1500 / .9) ** np.linspace(0, 1, ny); u = np.linspace(-1, 1, nx); Y = np.repeat(yy[:, None], nx, 1); X = u[None] * (Y * .72 + 4.0); Z = height(X, Y)
 # footprints wander off toward the ridge
 s = np.arange(2.2, 46, .36); px = .55 + .035 * s + 1.0 * np.sin(s * .11) ; py = s
 for i, (x0, y0) in enumerate(zip(px, py)):
@@ -35,5 +35,5 @@ idx = np.arange(nx * ny).reshape(ny, nx); F = np.stack([idx[:-1, :-1], idx[:-1, 
 mesh_obj('desert', np.stack([X, Y, Z], -1).reshape(-1, 3), F, m)
 cam = camera(32, 8); H0 = float(height(np.array([[0.]]), np.array([[.0]]))[0, 0]); far = float(height(np.array([[4.]]), np.array([[60.]]))[0, 0])
 for f in range(-1, N + 3):
-    e = f / N; shoot(cam, f, (-.25 + .5 * e, -1.4 + 1.3 * e, H0 + 1.75 + .25 * e), (3.2, 40, H0 + 1.75 - 3.0 + .25 * (far - H0)), (1, 9, H0), .012)
+    e = f / N; shoot(cam, f, (-.25 + .5 * e, -.7 + 1.1 * e, H0 + 1.75 + .25 * e), (3.2, 40, H0 + 1.75 - 3.0 + .25 * (far - H0)), (1, 9, H0), .012)
 go(expo=.0, bounces=(4, 3, 1, 1))

@@ -1,120 +1,12 @@
-"""Blue-hour bauble: fully procedural macro shot, Blender 5.3 / Cycles.
-
-  python scene.py --out DIR [--res 1280x720] [--spp 96] [--start 1 --end 120 --step 1]
-                  [--gpu HIP|CUDA|OPTIX|METAL] [--save-blend f.blend]
-Units: 1 BU = 1 decimetre.
-"""
-import bpy, bmesh, math, os, sys, argparse
-import numpy as np
-from mathutils import Vector, Matrix
-from scipy.ndimage import gaussian_filter
+"""Glass bauble on a snowy fir at blue hour. 1 unit = 1 dm."""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from kit import *
 from skimage.measure import marching_cubes
 
-argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
-ap = argparse.ArgumentParser()
-ap.add_argument('--out', default='frames'); ap.add_argument('--res', default='1280x720')
-ap.add_argument('--spp', type=int, default=96)
-ap.add_argument('--start', type=int, default=1); ap.add_argument('--end', type=int, default=120)
-ap.add_argument('--step', type=int, default=1)
-ap.add_argument('--gpu', default=''); ap.add_argument('--save-blend', default='')
-A = ap.parse_args(argv)
-N = 120
 rng = np.random.default_rng(24)
 R = .36                                   # bauble radius
 PIVOT = Vector((0, 0, .60))               # where the hook meets the branch
-
-bpy.ops.wm.read_factory_settings(use_empty=True)
-sc = bpy.context.scene
-sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = N
-
-# ------------------------------------------------------------------ helpers
-def link(ob, parent=None):
-    sc.collection.objects.link(ob)
-    if parent: ob.parent = parent
-    return ob
-
-def mesh_obj(name, v, f, mat, parent=None, smooth=True):
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(np.asarray(v).tolist(), [], np.asarray(f).tolist() if isinstance(f, np.ndarray) else f)
-    if smooth: me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
-    me.materials.append(mat); me.update()
-    return link(bpy.data.objects.new(name, me), parent)
-
-def empty(name, loc=(0, 0, 0), parent=None):
-    o = bpy.data.objects.new(name, None); o.location = loc
-    return link(o, parent)
-
-def mat(name):
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    nt = m.node_tree
-    return m, nt, next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-
-def node(nt, kind, **kw):
-    n = nt.nodes.new(kind)
-    for k, v in kw.items():
-        if k.startswith('i_'): n.inputs[k[2:].replace('_', ' ')].default_value = v
-        else: setattr(n, k, v)
-    return n
-
-def noise(nt, scale, detail=4, rough=.55, coord='Object'):
-    tc = node(nt, 'ShaderNodeTexCoord'); n = node(nt, 'ShaderNodeTexNoise')
-    n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail
-    n.inputs['Roughness'].default_value = rough
-    nt.links.new(tc.outputs[coord], n.inputs['Vector']); return n.outputs[0]
-
-def ramp(nt, src, stops):
-    r = node(nt, 'ShaderNodeValToRGB'); e = r.color_ramp.elements
-    while len(e) < len(stops): e.new(.5)
-    for el, (p, c) in zip(e, stops):
-        el.position = p; el.color = (*c, 1) if isinstance(c, tuple) else (c, c, c, 1)
-    nt.links.new(src, r.inputs[0]); return r.outputs[0]
-
-def bump(nt, bsdf, src, strength, dist, prev=None):
-    b = node(nt, 'ShaderNodeBump'); b.inputs['Strength'].default_value = strength
-    b.inputs['Distance'].default_value = dist
-    nt.links.new(src, b.inputs['Height'])
-    if prev: nt.links.new(prev, b.inputs['Normal'])
-    nt.links.new(b.outputs[0], bsdf.inputs['Normal']); return b.outputs[0]
-
-def emission(name, col, strength, sample=False):
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
-    e = node(nt, 'ShaderNodeEmission'); o = node(nt, 'ShaderNodeOutputMaterial')
-    e.inputs[0].default_value = (*col, 1); e.inputs[1].default_value = strength
-    nt.links.new(e.outputs[0], o.inputs[0])
-    m.cycles.emission_sampling = 'AUTO' if sample else 'NONE'
-    return m
-
-def ico(sub):
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
-    v = np.array([p.co[:] for p in bm.verts]); f = np.array([[q.index for q in p.verts] for p in bm.faces])
-    bm.free(); return v, f
-
-def tube(pts, rad, seg=8):
-    """Swept tube along a polyline; rad scalar or per-point."""
-    P = np.asarray(pts, float); n = len(P); rad = np.broadcast_to(rad, n)
-    T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
-    u = np.cross(T[0], [.13, .31, .94]); u /= np.linalg.norm(u); V = []
-    for i in range(n):
-        u = u - T[i] * u.dot(T[i]); u /= np.linalg.norm(u); w = np.cross(T[i], u)
-        a = np.arange(seg) / seg * 2 * np.pi
-        V.append(P[i] + rad[i] * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * w))
-    F = [[i*seg+j, i*seg+(j+1) % seg, (i+1)*seg+(j+1) % seg, (i+1)*seg+j] for i in range(n-1) for j in range(seg)]
-    F += [list(range(seg))[::-1], [(n-1)*seg+j for j in range(seg)]]
-    return np.vstack(V), F
-
-def join(parts):
-    V, F, o = [], [], 0
-    for v, f in parts:
-        V.append(v); F += [[i + o for i in q] for q in (f.tolist() if isinstance(f, np.ndarray) else f)]; o += len(v)
-    return np.vstack(V), F
-
-def wob(t, seed, base=1.):
-    r = np.random.default_rng(seed)
-    return sum(r.normal() / (k + 1) * math.sin(2 * math.pi * base * (k + 1) * t * r.uniform(.8, 1.2) + r.uniform(0, 6.28)) for k in range(4))
-
-def spline(ctrl, n):
-    from scipy.interpolate import CubicSpline
-    c = np.array(ctrl, float); return CubicSpline(np.linspace(0, 1, len(c)), c)(np.linspace(0, 1, n))
 
 # ---------------------------------------------------------------- materials
 # spruce needles: per-needle colour variation via random-per-island
@@ -449,26 +341,4 @@ msk = ramp(nt, sep.outputs[2], [(0, 0.), (.02, 1.)]); mx = node(nt, 'ShaderNodeM
 nt.links.new(msk, mx.inputs[0]); mx.inputs[6].default_value = (.20, .29, .46, 1); nt.links.new(sky, mx.inputs[7])
 nt.links.new(mx.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = .62
 
-# -------------------------------------------------------------------- render
-sc.render.engine = 'CYCLES'; c = sc.cycles
-if A.gpu:
-    pf = bpy.context.preferences.addons['cycles'].preferences; pf.compute_device_type = A.gpu; pf.get_devices()
-    for d in pf.devices: d.use = True
-    c.device = 'GPU'
-sc.render.resolution_x, sc.render.resolution_y = map(int, A.res.split('x')); sc.render.resolution_percentage = 100
-c.samples = A.spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .04
-c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'ACCURATE'
-c.max_bounces = 7; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 6; c.transparent_max_bounces = 8
-c.caustics_reflective = False; c.caustics_refractive = False; c.sample_clamp_indirect = 6; c.sample_clamp_direct = 60; c.blur_glossy = .5
-sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5
-sc.render.use_persistent_data = True
-sc.view_settings.view_transform = 'AgX'
-im = sc.render.image_settings; im.file_format = 'OPEN_EXR'; im.color_depth = '16'; im.color_mode = 'RGB'
-if A.save_blend: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(A.save_blend), compress=True)
-os.makedirs(A.out, exist_ok=True)
-import time
-for f in range(A.start, A.end + 1, A.step):
-    p = os.path.abspath(f'{A.out}/{f:04d}.exr')
-    if os.path.exists(p): continue
-    t0 = time.time(); sc.frame_set(f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
-    print(f'FRAME {f} {time.time()-t0:.1f}s', flush=True)
+go(expo=.5)
